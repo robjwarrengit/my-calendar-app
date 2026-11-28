@@ -24,7 +24,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Sticky Top Dashboard Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0">
     <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
       <!-- Top-Left Calendar Title + Funny Icon/Emoji -->
       <div class="flex items-center gap-2.5">
@@ -51,7 +51,7 @@
   </header>
 
   <!-- Body with Left Rail + Main Workspace -->
-  <div class="flex-1 flex max-w-[1680px] w-full mx-auto min-h-0">
+  <div class="flex-1 flex max-w-[1680px] w-full mx-auto min-h-0 h-[calc(100vh-76px)] overflow-hidden">
     <!-- Left Vertical Navigation Rail -->
     <aside class="w-24 sm:w-28 shrink-0 border-r border-slate-200/80 bg-white/85 p-2.5 flex flex-col justify-between">
       <div class="flex flex-col gap-1.5">
@@ -109,7 +109,7 @@
     </aside>
 
     <!-- Main Content -->
-    <main id="mainContent" class="flex-1 p-4 flex flex-col gap-3 min-w-0"></main>
+    <main id="mainContent" class="flex-1 p-4 flex flex-col gap-3 min-w-0 h-full overflow-hidden"></main>
   </div>
 
   <script>
@@ -241,7 +241,7 @@
       { id: "a4", icon: "🧼", label: "Plates away", hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v10";
+    const STORAGE_KEY = "my_family_calendar_state_v11";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -253,6 +253,30 @@
     let feedStatuses = [];
     let usingFallback = true;
     let lastErrorMessage = "";
+
+    function dateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function clearRoutineChecksInLists(morningList, afternoonList) {
+      return {
+        morning: morningList.map((r) => ({ ...r, hamish: false, seb: false })),
+        afternoon: afternoonList.map((r) => ({ ...r, hamish: false, seb: false }))
+      };
+    }
+
+    function ensureDailyRoutineReset() {
+      const todayStr = dateKey(new Date());
+      if (state.lastRoutineDateKey !== todayStr) {
+        const cleared = clearRoutineChecksInLists(state.morningRoutine, state.afternoonRoutine);
+        state.morningRoutine = cleared.morning;
+        state.afternoonRoutine = cleared.afternoon;
+        state.lastRoutineDateKey = todayStr;
+        saveState();
+        return true;
+      }
+      return false;
+    }
 
     function getDefaultColors() {
       return MEMBERS_BASE.reduce((acc, m) => {
@@ -289,10 +313,12 @@
 
     function loadState() {
       const defaultMondayOffset = getMondayWeekOffset();
+      const todayStr = dateKey(new Date());
       const baseDefaults = {
         startOffsetDays: defaultMondayOffset,
         showWeekend: false,
         routineMode: "off", // "off" | "morning" | "afternoon"
+        lastRoutineDateKey: todayStr,
         titleIcon: "🐨",
         memberColors: getDefaultColors(),
         selectedMembers: MEMBERS_BASE.map((m) => m.id),
@@ -317,11 +343,26 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const p = JSON.parse(raw);
+          let morningList = Array.isArray(p.morningRoutine) && p.morningRoutine.length
+            ? p.morningRoutine
+            : (Array.isArray(p.routine) && p.routine.length ? p.routine : structuredClone(DEFAULT_MORNING_ROUTINE));
+          let afternoonList = Array.isArray(p.afternoonRoutine) && p.afternoonRoutine.length
+            ? p.afternoonRoutine
+            : structuredClone(DEFAULT_AFTERNOON_ROUTINE);
+
+          const savedDateKey = typeof p.lastRoutineDateKey === "string" ? p.lastRoutineDateKey : todayStr;
+          if (savedDateKey !== todayStr) {
+            const cleared = clearRoutineChecksInLists(morningList, afternoonList);
+            morningList = cleared.morning;
+            afternoonList = cleared.afternoon;
+          }
+
           return {
             ...baseDefaults,
             startOffsetDays: typeof p.startOffsetDays === "number" ? p.startOffsetDays : defaultMondayOffset,
             showWeekend: Boolean(p.showWeekend),
             routineMode: normalizeRoutineMode(p.routineMode, p.showMorningRoutine),
+            lastRoutineDateKey: todayStr,
             titleIcon: typeof p.titleIcon === "string" && p.titleIcon.trim() ? p.titleIcon.trim() : "🐨",
             memberColors: {
               ...getDefaultColors(),
@@ -331,12 +372,8 @@
               ? p.selectedMembers
               : MEMBERS_BASE.map((m) => m.id),
             officeFlags: p.officeFlags || {},
-            morningRoutine: Array.isArray(p.morningRoutine) && p.morningRoutine.length
-              ? p.morningRoutine
-              : (Array.isArray(p.routine) && p.routine.length ? p.routine : structuredClone(DEFAULT_MORNING_ROUTINE)),
-            afternoonRoutine: Array.isArray(p.afternoonRoutine) && p.afternoonRoutine.length
-              ? p.afternoonRoutine
-              : structuredClone(DEFAULT_AFTERNOON_ROUTINE),
+            morningRoutine: morningList,
+            afternoonRoutine: afternoonList,
             todos: Array.isArray(p.todos) ? p.todos : baseDefaults.todos,
             plans: Array.isArray(p.plans) ? p.plans : baseDefaults.plans,
             privacy: {
@@ -477,8 +514,11 @@
       if (dateEl) dateEl.textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
     }
 
-    function dateKey(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    function handleTick() {
+      updateClock();
+      if (ensureDailyRoutineReset()) {
+        render();
+      }
     }
 
     function isWeekendDate(d) {
@@ -673,6 +713,7 @@
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row[child] = !row[child];
+      state.lastRoutineDateKey = dateKey(new Date());
       saveState();
       render();
     }
@@ -725,6 +766,7 @@
     function resetRoutineChecks() {
       const list = getActiveRoutineList();
       setActiveRoutineList(list.map((r) => ({ ...r, hamish: false, seb: false })));
+      state.lastRoutineDateKey = dateKey(new Date());
       saveState();
       render();
     }
@@ -781,7 +823,7 @@
         `;
       }).join("");
 
-      const navRight = `
+      const navLeft = `
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
             <button onclick="shiftWindow(-1)" class="w-8 h-8 rounded-lg hover:bg-white font-bold text-slate-700">&lsaquo;</button>
@@ -804,10 +846,10 @@
 
       return `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
+          ${navLeft}
           <div class="flex flex-wrap items-center gap-2">
             ${memberBtns}
           </div>
-          ${navRight}
         </div>
       `;
     }
@@ -833,7 +875,7 @@
       const sebMember = memberObj("seb");
 
       return `
-        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col gap-2.5 shrink-0 max-h-[260px] overflow-y-auto smooth-scroll">
+        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col gap-2.5 shrink-0 max-h-[240px] overflow-y-auto smooth-scroll">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-extrabold text-slate-900">${heading}</h2>
             <div class="flex items-center gap-2">
@@ -890,21 +932,21 @@
       const colCount = days.length;
       const routineOpen = state.routineMode !== "off";
       const panelHeightClass = routineOpen
-        ? "max-h-[calc(100vh-485px)] min-h-[220px]"
-        : "max-h-[calc(100vh-235px)] min-h-[380px]";
+        ? "max-h-[calc(100vh-485px)] min-h-[180px]"
+        : "max-h-[calc(100vh-235px)] min-h-[260px]";
 
       let calendarBody = "";
 
       if (viewMode === "list") {
         calendarBody = `
           <div class="smooth-scroll overflow-auto flex-1 ${panelHeightClass} rounded-2xl transition-[max-height] duration-200">
-            <div class="grid gap-3 h-full min-h-[420px]" style="grid-template-columns: repeat(${colCount}, minmax(210px, 1fr))">
+            <div class="grid gap-3 h-full min-h-[380px]" style="grid-template-columns: repeat(${colCount}, minmax(210px, 1fr))">
               ${days.map((d) => {
                 const k = dateKey(d);
                 const isToday = k === todayKey;
                 const events = getEventsForDay(d);
                 return `
-                  <section class="bg-white rounded-2xl border ${isToday ? "border-sky-400" : "border-slate-200"} flex flex-col min-h-[420px] shadow-2xs">
+                  <section class="bg-white rounded-2xl border ${isToday ? "border-sky-400" : "border-slate-200"} flex flex-col min-h-[380px] shadow-2xs">
                     <div class="sticky top-0 z-20 bg-white/95 backdrop-blur rounded-t-2xl p-3 border-b border-slate-100">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
@@ -1039,7 +1081,7 @@
             : "Routine: Off";
 
       const bottomToolbar = `
-        <div class="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-xs shrink-0">
+        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-2xs shrink-0">
           <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
             <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
             <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
@@ -1062,7 +1104,7 @@
 
     function renderTodo() {
       document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
           <h2 class="text-base font-extrabold text-slate-900">To-Do</h2>
           <form onsubmit="addTodo(event)" class="flex gap-2">
             <input id="todoInput" type="text" placeholder="Add task…" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
@@ -1108,7 +1150,7 @@
 
     function renderPlans() {
       document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
           <h2 class="text-base font-extrabold text-slate-900">Plans</h2>
           <form onsubmit="addPlan(event)" class="grid grid-cols-1 md:grid-cols-3 gap-2">
             <input id="planTitle" type="text" placeholder="Plan title…" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
@@ -1189,7 +1231,7 @@
       }).join("");
 
       document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-5">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-5 overflow-y-auto">
           <div>
             <h2 class="text-base font-extrabold text-slate-900">Settings &amp; Sync</h2>
             <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code>.</p>
@@ -1247,6 +1289,7 @@
     }
 
     function render() {
+      ensureDailyRoutineReset();
       updateClock();
       syncHeaderIcon();
       syncBadges();
@@ -1257,7 +1300,7 @@
     }
 
     updateClock();
-    setInterval(updateClock, 30000);
+    setInterval(handleTick, 30000);
     render();
     refreshEvents(false);
   </script>
