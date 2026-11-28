@@ -26,9 +26,10 @@
   <!-- Sticky Top Dashboard Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3">
     <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
-      <!-- Top-Left Calendar Title Only -->
-      <div class="flex items-center">
+      <!-- Top-Left Calendar Title + Funny Icon/Emoji -->
+      <div class="flex items-center gap-2.5">
         <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">The Warren Family</h1>
+        <span id="headerTitleIcon" class="text-2xl sm:text-3xl leading-none select-none" aria-hidden="true">🐨</span>
       </div>
 
       <!-- Top-Right Date/Time + Weather Only -->
@@ -112,63 +113,135 @@
   </div>
 
   <script>
-    const MEMBERS = [
-      {
-        id: "family",
-        name: "Family",
-        badge: "F",
+    const COLOR_THEMES = {
+      blue: {
+        label: "Blue",
+        swatch: "bg-blue-500",
         dot: "bg-blue-500",
         pill: "bg-blue-50 border-blue-200 text-blue-900",
         card: "bg-blue-50 border-blue-200 text-blue-950",
-        badgeBg: "bg-blue-600 text-white"
+        badgeBg: "bg-blue-600 text-white",
+        checkActive: "bg-blue-100 border-blue-300 text-blue-950 line-through",
+        checkIdle: "bg-white border-blue-200 text-blue-800"
       },
-      {
-        id: "nat",
-        name: "Nat",
-        badge: "N",
+      emerald: {
+        label: "Green",
+        swatch: "bg-emerald-500",
         dot: "bg-emerald-500",
         pill: "bg-emerald-50 border-emerald-200 text-emerald-900",
         card: "bg-emerald-50 border-emerald-200 text-emerald-950",
-        badgeBg: "bg-emerald-600 text-white"
+        badgeBg: "bg-emerald-600 text-white",
+        checkActive: "bg-emerald-100 border-emerald-300 text-emerald-950 line-through",
+        checkIdle: "bg-white border-emerald-200 text-emerald-800"
       },
-      {
-        id: "rob",
-        name: "Rob",
-        badge: "R",
+      violet: {
+        label: "Purple",
+        swatch: "bg-violet-500",
+        dot: "bg-violet-500",
+        pill: "bg-violet-50 border-violet-200 text-violet-900",
+        card: "bg-violet-50 border-violet-200 text-violet-950",
+        badgeBg: "bg-violet-600 text-white",
+        checkActive: "bg-violet-100 border-violet-300 text-violet-950 line-through",
+        checkIdle: "bg-white border-violet-200 text-violet-800"
+      },
+      rose: {
+        label: "Red",
+        swatch: "bg-rose-500",
         dot: "bg-rose-500",
         pill: "bg-rose-50 border-rose-200 text-rose-900",
         card: "bg-rose-50 border-rose-200 text-rose-950",
-        badgeBg: "bg-rose-600 text-white"
+        badgeBg: "bg-rose-600 text-white",
+        checkActive: "bg-rose-100 border-rose-300 text-rose-950 line-through",
+        checkIdle: "bg-white border-rose-200 text-rose-800"
       },
-      {
-        id: "hamish",
-        name: "Hamish",
-        badge: "H",
+      teal: {
+        label: "Teal",
+        swatch: "bg-teal-500",
         dot: "bg-teal-500",
         pill: "bg-teal-50 border-teal-200 text-teal-900",
         card: "bg-teal-50 border-teal-200 text-teal-950",
-        badgeBg: "bg-teal-600 text-white"
+        badgeBg: "bg-teal-600 text-white",
+        checkActive: "bg-teal-100 border-teal-300 text-teal-950 line-through",
+        checkIdle: "bg-white border-teal-200 text-teal-800"
       },
-      {
-        id: "seb",
-        name: "Seb",
-        badge: "S",
+      amber: {
+        label: "Yellow",
+        swatch: "bg-amber-400",
         dot: "bg-amber-400",
         pill: "bg-amber-50 border-amber-300 text-amber-950",
         card: "bg-amber-100/90 border-amber-300 text-amber-950",
-        badgeBg: "bg-amber-400 text-amber-950"
+        badgeBg: "bg-amber-400 text-amber-950",
+        checkActive: "bg-amber-200 border-amber-400 text-amber-950 line-through",
+        checkIdle: "bg-white border-amber-300 text-amber-900"
+      },
+      orange: {
+        label: "Orange",
+        swatch: "bg-orange-400",
+        dot: "bg-orange-400",
+        pill: "bg-orange-50 border-orange-300 text-orange-950",
+        card: "bg-orange-100/90 border-orange-300 text-orange-950",
+        badgeBg: "bg-orange-500 text-white",
+        checkActive: "bg-orange-200 border-orange-400 text-orange-950 line-through",
+        checkIdle: "bg-white border-orange-300 text-orange-900"
+      },
+      sky: {
+        label: "Sky",
+        swatch: "bg-sky-500",
+        dot: "bg-sky-500",
+        pill: "bg-sky-50 border-sky-200 text-sky-900",
+        card: "bg-sky-50 border-sky-200 text-sky-950",
+        badgeBg: "bg-sky-600 text-white",
+        checkActive: "bg-sky-100 border-sky-300 text-sky-950 line-through",
+        checkIdle: "bg-white border-sky-200 text-sky-800"
+      },
+      indigo: {
+        label: "Indigo",
+        swatch: "bg-indigo-500",
+        dot: "bg-indigo-500",
+        pill: "bg-indigo-50 border-indigo-200 text-indigo-900",
+        card: "bg-indigo-50 border-indigo-200 text-indigo-950",
+        badgeBg: "bg-indigo-600 text-white",
+        checkActive: "bg-indigo-100 border-indigo-300 text-indigo-950 line-through",
+        checkIdle: "bg-white border-indigo-200 text-indigo-800"
+      },
+      pink: {
+        label: "Pink",
+        swatch: "bg-pink-500",
+        dot: "bg-pink-500",
+        pill: "bg-pink-50 border-pink-200 text-pink-900",
+        card: "bg-pink-50 border-pink-200 text-pink-950",
+        badgeBg: "bg-pink-600 text-white",
+        checkActive: "bg-pink-100 border-pink-300 text-pink-950 line-through",
+        checkIdle: "bg-white border-pink-200 text-pink-800"
       }
+    };
+
+    const MEMBERS_BASE = [
+      { id: "family", name: "Family", badge: "F", defaultColor: "blue" },
+      { id: "nat", name: "Nat", badge: "N", defaultColor: "violet" },
+      { id: "rob", name: "Rob", badge: "R", defaultColor: "rose" },
+      { id: "hamish", name: "Hamish", badge: "H", defaultColor: "emerald" },
+      { id: "seb", name: "Seb", badge: "S", defaultColor: "amber" }
     ];
 
-    const DEFAULT_ROUTINE = [
-      { id: "r1", icon: "🥣", label: "Eat brekkie", hamish: false, seb: false },
-      { id: "r2", icon: "🪥", label: "Clean teeth", hamish: false, seb: false },
-      { id: "r3", icon: "👔", label: "Get dressed", hamish: false, seb: false },
-      { id: "r4", icon: "🎒", label: "Pack bag", hamish: false, seb: false },
-      { id: "r5", icon: "👟", label: "Shoes on", hamish: false, seb: false }
+    const FUNNY_ICONS = ["🐨", "🥷", "🦖", "🌮", "🦥", "🐙", "🤖", "🦄", "💩", "🧙‍♂️"];
+
+    const DEFAULT_MORNING_ROUTINE = [
+      { id: "m1", icon: "🥣", label: "Eat brekkie", hamish: false, seb: false },
+      { id: "m2", icon: "🪥", label: "Clean teeth", hamish: false, seb: false },
+      { id: "m3", icon: "👔", label: "Get dressed", hamish: false, seb: false },
+      { id: "m4", icon: "🎒", label: "Pack bag", hamish: false, seb: false },
+      { id: "m5", icon: "👟", label: "Shoes on", hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v9";
+    const DEFAULT_AFTERNOON_ROUTINE = [
+      { id: "a1", icon: "🥪", label: "Lunchboxes out", hamish: false, seb: false },
+      { id: "a2", icon: "🧸", label: "Tidy play area", hamish: false, seb: false },
+      { id: "a3", icon: "🍽️", label: "Set table", hamish: false, seb: false },
+      { id: "a4", icon: "🧼", label: "Plates away", hamish: false, seb: false }
+    ];
+
+    const STORAGE_KEY = "my_family_calendar_state_v10";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -181,6 +254,25 @@
     let usingFallback = true;
     let lastErrorMessage = "";
 
+    function getDefaultColors() {
+      return MEMBERS_BASE.reduce((acc, m) => {
+        acc[m.id] = m.defaultColor;
+        return acc;
+      }, {});
+    }
+
+    function getMembers() {
+      return MEMBERS_BASE.map((m) => {
+        const chosenColor = state.memberColors?.[m.id] || m.defaultColor;
+        const theme = COLOR_THEMES[chosenColor] || COLOR_THEMES[m.defaultColor];
+        return {
+          ...m,
+          color: chosenColor,
+          ...theme
+        };
+      });
+    }
+
     function getMondayWeekOffset() {
       const now = new Date();
       now.setHours(0, 0, 0, 0);
@@ -188,44 +280,25 @@
       return day === 0 ? -6 : 1 - day;
     }
 
+    function normalizeRoutineMode(rawMode, rawMorningBool) {
+      if (rawMode === "morning" || rawMode === "afternoon" || rawMode === "off") {
+        return rawMode;
+      }
+      return rawMorningBool ? "morning" : "off";
+    }
+
     function loadState() {
       const defaultMondayOffset = getMondayWeekOffset();
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          return {
-            startOffsetDays: typeof p.startOffsetDays === "number" ? p.startOffsetDays : defaultMondayOffset,
-            showWeekend: Boolean(p.showWeekend),
-            showMorningRoutine: Boolean(p.showMorningRoutine),
-            selectedMembers: Array.isArray(p.selectedMembers) && p.selectedMembers.length
-              ? p.selectedMembers
-              : MEMBERS.map((m) => m.id),
-            officeFlags: p.officeFlags || {},
-            routine: Array.isArray(p.routine) && p.routine.length ? p.routine : structuredClone(DEFAULT_ROUTINE),
-            todos: Array.isArray(p.todos) ? p.todos : [
-              { id: "t1", text: "Check school excursion note for Hamish & Seb", done: false },
-              { id: "t2", text: "Restock fruit & lunchbox snacks", done: false },
-              { id: "t3", text: "Order weekend groceries", done: true }
-            ],
-            plans: Array.isArray(p.plans) ? p.plans : [
-              { id: "p1", title: "Saturday Beach / Park Morning", notes: "Pack hats, sunscreen & towels" }
-            ],
-            privacy: {
-              stripNotes: p.privacy?.stripNotes !== false,
-              hideLocation: Boolean(p.privacy?.hideLocation)
-            }
-          };
-        }
-      } catch (_) {}
-
-      return {
+      const baseDefaults = {
         startOffsetDays: defaultMondayOffset,
         showWeekend: false,
-        showMorningRoutine: false,
-        selectedMembers: MEMBERS.map((m) => m.id),
+        routineMode: "off", // "off" | "morning" | "afternoon"
+        titleIcon: "🐨",
+        memberColors: getDefaultColors(),
+        selectedMembers: MEMBERS_BASE.map((m) => m.id),
         officeFlags: {},
-        routine: structuredClone(DEFAULT_ROUTINE),
+        morningRoutine: structuredClone(DEFAULT_MORNING_ROUTINE),
+        afternoonRoutine: structuredClone(DEFAULT_AFTERNOON_ROUTINE),
         todos: [
           { id: "t1", text: "Check school excursion note for Hamish & Seb", done: false },
           { id: "t2", text: "Restock fruit & lunchbox snacks", done: false },
@@ -239,12 +312,73 @@
           hideLocation: false
         }
       };
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            ...baseDefaults,
+            startOffsetDays: typeof p.startOffsetDays === "number" ? p.startOffsetDays : defaultMondayOffset,
+            showWeekend: Boolean(p.showWeekend),
+            routineMode: normalizeRoutineMode(p.routineMode, p.showMorningRoutine),
+            titleIcon: typeof p.titleIcon === "string" && p.titleIcon.trim() ? p.titleIcon.trim() : "🐨",
+            memberColors: {
+              ...getDefaultColors(),
+              ...(p.memberColors || {})
+            },
+            selectedMembers: Array.isArray(p.selectedMembers) && p.selectedMembers.length
+              ? p.selectedMembers
+              : MEMBERS_BASE.map((m) => m.id),
+            officeFlags: p.officeFlags || {},
+            morningRoutine: Array.isArray(p.morningRoutine) && p.morningRoutine.length
+              ? p.morningRoutine
+              : (Array.isArray(p.routine) && p.routine.length ? p.routine : structuredClone(DEFAULT_MORNING_ROUTINE)),
+            afternoonRoutine: Array.isArray(p.afternoonRoutine) && p.afternoonRoutine.length
+              ? p.afternoonRoutine
+              : structuredClone(DEFAULT_AFTERNOON_ROUTINE),
+            todos: Array.isArray(p.todos) ? p.todos : baseDefaults.todos,
+            plans: Array.isArray(p.plans) ? p.plans : baseDefaults.plans,
+            privacy: {
+              stripNotes: p.privacy?.stripNotes !== false,
+              hideLocation: Boolean(p.privacy?.hideLocation)
+            }
+          };
+        }
+      } catch (_) {}
+
+      return baseDefaults;
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (_) {}
+    }
+
+    function syncHeaderIcon() {
+      const el = document.getElementById("headerTitleIcon");
+      if (el) el.textContent = state.titleIcon || "🐨";
+    }
+
+    function setTitleIcon(val) {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      state.titleIcon = clean;
+      saveState();
+      syncHeaderIcon();
+      render();
+    }
+
+    function setMemberColor(memberId, colorKey) {
+      if (!COLOR_THEMES[colorKey]) return;
+      state.memberColors = {
+        ...getDefaultColors(),
+        ...(state.memberColors || {}),
+        [memberId]: colorKey
+      };
+      saveState();
+      render();
     }
 
     function buildSampleEvents() {
@@ -506,13 +640,27 @@
       render();
     }
 
-    function toggleMorningRoutineDrawer() {
-      state.showMorningRoutine = !state.showMorningRoutine;
-      if (!state.showMorningRoutine) {
+    function cycleRoutineMode() {
+      const order = ["off", "morning", "afternoon"];
+      const idx = order.indexOf(state.routineMode);
+      state.routineMode = order[(idx + 1) % order.length];
+      if (state.routineMode === "off") {
         editingRoutine = false;
       }
       saveState();
       render();
+    }
+
+    function getActiveRoutineList() {
+      return state.routineMode === "afternoon" ? state.afternoonRoutine : state.morningRoutine;
+    }
+
+    function setActiveRoutineList(nextList) {
+      if (state.routineMode === "afternoon") {
+        state.afternoonRoutine = nextList;
+      } else {
+        state.morningRoutine = nextList;
+      }
     }
 
     function toggleEditRoutine() {
@@ -521,7 +669,8 @@
     }
 
     function toggleRoutineCheck(id, child) {
-      const row = state.routine.find((r) => r.id === id);
+      const list = getActiveRoutineList();
+      const row = list.find((r) => r.id === id);
       if (!row) return;
       row[child] = !row[child];
       saveState();
@@ -529,14 +678,16 @@
     }
 
     function updateRoutineLabel(id, value) {
-      const row = state.routine.find((r) => r.id === id);
+      const list = getActiveRoutineList();
+      const row = list.find((r) => r.id === id);
       if (!row) return;
       row.label = value;
       saveState();
     }
 
     function updateRoutineIcon(id, value) {
-      const row = state.routine.find((r) => r.id === id);
+      const list = getActiveRoutineList();
+      const row = list.find((r) => r.id === id);
       if (!row) return;
       row.icon = value.trim() || "⭐";
       saveState();
@@ -550,8 +701,10 @@
       const label = (labelEl?.value || "").trim();
       const icon = (iconEl?.value || "").trim() || "⭐";
       if (!label) return;
-      state.routine.push({
-        id: `r-${Date.now()}`,
+      const prefix = state.routineMode === "afternoon" ? "a" : "m";
+      const list = getActiveRoutineList();
+      list.push({
+        id: `${prefix}-${Date.now()}`,
         icon,
         label,
         hamish: false,
@@ -562,14 +715,16 @@
     }
 
     function removeRoutineTask(id) {
-      if (state.routine.length <= 1) return;
-      state.routine = state.routine.filter((r) => r.id !== id);
+      const list = getActiveRoutineList();
+      if (list.length <= 1) return;
+      setActiveRoutineList(list.filter((r) => r.id !== id));
       saveState();
       render();
     }
 
     function resetRoutineChecks() {
-      state.routine = state.routine.map((r) => ({ ...r, hamish: false, seb: false }));
+      const list = getActiveRoutineList();
+      setActiveRoutineList(list.map((r) => ({ ...r, hamish: false, seb: false })));
       saveState();
       render();
     }
@@ -611,7 +766,8 @@
     }
 
     function renderFilterAndNavBar() {
-      const memberBtns = MEMBERS.map((m) => {
+      const members = getMembers();
+      const memberBtns = members.map((m) => {
         const active = state.selectedMembers.includes(m.id);
         const count = liveEvents.filter((e) => e.memberId === m.id).length;
         return `
@@ -657,7 +813,8 @@
     }
 
     function memberObj(id) {
-      return MEMBERS.find((m) => m.id === id) || MEMBERS[0];
+      const members = getMembers();
+      return members.find((m) => m.id === id) || members[0];
     }
 
     function fmtRange(ev) {
@@ -666,12 +823,19 @@
       return `${new Date(ev.start).toLocaleTimeString([], opts)}–${new Date(ev.end || ev.start).toLocaleTimeString([], opts)}`;
     }
 
-    function renderMorningRoutineDrawer() {
-      if (!state.showMorningRoutine) return "";
+    function renderRoutineDrawer() {
+      if (state.routineMode === "off") return "";
+      const isAfternoon = state.routineMode === "afternoon";
+      const heading = isAfternoon ? "Afternoon Routine · Hamish & Seb" : "Morning Routine · Hamish & Seb";
+      const placeholder = isAfternoon ? "New afternoon task for Hamish & Seb…" : "New morning task for Hamish & Seb…";
+      const list = getActiveRoutineList();
+      const hamishMember = memberObj("hamish");
+      const sebMember = memberObj("seb");
+
       return `
-        <section id="morningRoutinePanel" class="bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col gap-2.5 shrink-0 max-h-[260px] overflow-y-auto smooth-scroll">
+        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col gap-2.5 shrink-0 max-h-[260px] overflow-y-auto smooth-scroll">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-slate-900">Morning Routine · Hamish &amp; Seb</h2>
+            <h2 class="text-sm font-extrabold text-slate-900">${heading}</h2>
             <div class="flex items-center gap-2">
               <button onclick="toggleEditRoutine()" class="px-3 py-1 rounded-xl border text-xs font-bold transition ${
                 editingRoutine ? "bg-sky-50 border-sky-300 text-sky-800" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
@@ -685,13 +849,13 @@
           ${editingRoutine ? `
             <form onsubmit="addRoutineTask(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
               <input id="newRoutineIcon" type="text" maxlength="4" placeholder="⭐" class="w-12 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-center" />
-              <input id="newRoutineLabel" type="text" placeholder="New morning task for Hamish & Seb…" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
+              <input id="newRoutineLabel" type="text" placeholder="${esc(placeholder)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
               <button class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">Add Task</button>
             </form>
           ` : ""}
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
-            ${state.routine.map((r) => `
+            ${list.map((r) => `
               <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3 py-2">
                 ${editingRoutine ? `
                   <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -706,14 +870,10 @@
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button onclick="toggleRoutineCheck('${r.id}', 'hamish')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
-                      r.hamish
-                        ? "bg-teal-100 border-teal-300 text-teal-950 line-through"
-                        : "bg-white border-teal-200 text-teal-800"
+                      r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
                     }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
                     <button onclick="toggleRoutineCheck('${r.id}', 'seb')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
-                      r.seb
-                        ? "bg-amber-200 border-amber-400 text-amber-950 line-through"
-                        : "bg-white border-amber-300 text-amber-900"
+                      r.seb ? sebMember.checkActive : sebMember.checkIdle
                     }">${r.seb ? "✓ Seb" : "Seb"}</button>
                   </div>
                 `}
@@ -728,7 +888,8 @@
       const days = getVisibleDays();
       const todayKey = dateKey(new Date());
       const colCount = days.length;
-      const panelHeightClass = state.showMorningRoutine
+      const routineOpen = state.routineMode !== "off";
+      const panelHeightClass = routineOpen
         ? "max-h-[calc(100vh-485px)] min-h-[220px]"
         : "max-h-[calc(100vh-235px)] min-h-[380px]";
 
@@ -870,6 +1031,13 @@
         `;
       }
 
+      const routineLabel =
+        state.routineMode === "morning"
+          ? "Routine: Morning"
+          : state.routineMode === "afternoon"
+            ? "Routine: Afternoon"
+            : "Routine: Off";
+
       const bottomToolbar = `
         <div class="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-2 bg-white/95 backdrop-blur rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-xs shrink-0">
           <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
@@ -877,13 +1045,10 @@
             <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
           </div>
 
-          <button onclick="toggleMorningRoutineDrawer()" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
-            state.showMorningRoutine ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700"
+          <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
+            routineOpen ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
           }">
-            <span>Morning Routine</span>
-            <span class="w-7 h-4 rounded-full p-0.5 flex items-center transition ${state.showMorningRoutine ? "bg-sky-500 justify-end" : "bg-slate-300 justify-start"}">
-              <span class="w-3 h-3 rounded-full bg-white block"></span>
-            </span>
+            <span>${routineLabel}</span>
           </button>
         </div>
       `;
@@ -891,7 +1056,7 @@
       document.getElementById("mainContent").innerHTML =
         renderFilterAndNavBar() +
         calendarBody +
-        renderMorningRoutineDrawer() +
+        renderRoutineDrawer() +
         bottomToolbar;
     }
 
@@ -982,20 +1147,86 @@
     }
 
     function renderSettings() {
+      const members = getMembers();
+      const colorKeys = Object.keys(COLOR_THEMES);
+
+      const memberColorRows = members.map((m) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full ${m.dot}"></span>
+            <span class="text-sm font-bold text-slate-900">${esc(m.name)}</span>
+            <span class="text-xs text-slate-400">(${esc(COLOR_THEMES[m.color]?.label || m.color)})</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${colorKeys.map((ck) => {
+              const ct = COLOR_THEMES[ck];
+              const selected = m.color === ck;
+              return `
+                <button
+                  onclick="setMemberColor('${m.id}', '${ck}')"
+                  title="${ct.label}"
+                  aria-label="${m.name} ${ct.label}"
+                  class="w-6 h-6 rounded-full ${ct.swatch} transition flex items-center justify-center ${
+                    selected ? "ring-2 ring-offset-2 ring-slate-900 scale-105" : "opacity-75 hover:opacity-100"
+                  }"
+                ></button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      const presetIconBtns = FUNNY_ICONS.map((ic) => {
+        const active = state.titleIcon === ic;
+        return `
+          <button
+            onclick="setTitleIcon('${ic}')"
+            class="w-9 h-9 rounded-xl border text-lg flex items-center justify-center transition ${
+              active ? "bg-sky-50 border-sky-400 shadow-2xs" : "bg-white border-slate-200 hover:bg-slate-50"
+            }"
+          >${ic}</button>
+        `;
+      }).join("");
+
       document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4">
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-5">
           <div>
             <h2 class="text-base font-extrabold text-slate-900">Settings &amp; Sync</h2>
             <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code>.</p>
           </div>
-          <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
-            <span>Strip event notes on fetch</span>
-            <input type="checkbox" ${state.privacy.stripNotes ? "checked" : ""} onchange="setPriv('stripNotes', this.checked)" class="w-4 h-4" />
-          </label>
-          <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
-            <span>Hide event locations</span>
-            <input type="checkbox" ${state.privacy.hideLocation ? "checked" : ""} onchange="setPriv('hideLocation', this.checked)" class="w-4 h-4" />
-          </label>
+
+          <div class="flex flex-col gap-2.5 border-b border-slate-100 pb-4">
+            <div class="text-sm font-bold text-slate-900">Title Icon / Emoji</div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${presetIconBtns}
+              <input
+                id="customTitleIconInput"
+                type="text"
+                maxlength="6"
+                value="${esc(state.titleIcon || "🐨")}"
+                onchange="setTitleIcon(this.value)"
+                aria-label="Custom title icon or emoji"
+                class="w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-center font-bold"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col">
+            <div class="text-sm font-bold text-slate-900 mb-1">Calendar Colors</div>
+            ${memberColorRows}
+          </div>
+
+          <div class="flex flex-col">
+            <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
+              <span>Strip event notes on fetch</span>
+              <input type="checkbox" ${state.privacy.stripNotes ? "checked" : ""} onchange="setPriv('stripNotes', this.checked)" class="w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
+              <span>Hide event locations</span>
+              <input type="checkbox" ${state.privacy.hideLocation ? "checked" : ""} onchange="setPriv('hideLocation', this.checked)" class="w-4 h-4" />
+            </label>
+          </div>
+
           <div class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
             ${usingFallback
               ? `Showing sample data (${esc(lastErrorMessage || "check ICS secrets / Worker deployment")}).`
@@ -1017,6 +1248,7 @@
 
     function render() {
       updateClock();
+      syncHeaderIcon();
       syncBadges();
       if (activeSection === "schedule") renderSchedule();
       else if (activeSection === "todo") renderTodo();
