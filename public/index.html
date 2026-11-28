@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="my-family-calendar" />
   <title>The Warren Family · my-family-calendar</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -167,7 +168,7 @@
       { id: "r5", icon: "👟", label: "Shoes on", hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v8";
+    const STORAGE_KEY = "my_family_calendar_state_v9";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -458,21 +459,23 @@
       const flags = getOffice(key);
       const natOffice = flags.nat === "office";
       const robOffice = flags.rob === "office";
+      const bothOffice = natOffice && robOffice;
+
+      const officeStyle = bothOffice
+        ? "bg-orange-400 border-orange-500 text-slate-950 shadow-xs"
+        : "bg-blue-100 border-blue-400 text-blue-950 shadow-2xs";
+      const wfhStyle = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
 
       return `
         <div class="grid grid-cols-2 gap-1.5 mt-2">
           <button onclick="toggleOffice('${key}', 'nat')" title="Switch Nat between Office and WFH" class="h-8 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
-            natOffice
-              ? "bg-blue-100 border-blue-400 text-blue-950 shadow-2xs"
-              : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+            natOffice ? officeStyle : wfhStyle
           }">
             <span>${natOffice ? "Nat Office" : "Nat WFH"}</span>
           </button>
 
           <button onclick="toggleOffice('${key}', 'rob')" title="Switch Rob between Office and WFH" class="h-8 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
-            robOffice
-              ? "bg-blue-100 border-blue-400 text-blue-950 shadow-2xs"
-              : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+            robOffice ? officeStyle : wfhStyle
           }">
             <span>${robOffice ? "Rob Office" : "Rob WFH"}</span>
           </button>
