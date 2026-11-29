@@ -226,22 +226,34 @@
 
     const FUNNY_ICONS = ["🐨", "🥷", "🦖", "🌮", "🦥", "🐙", "🤖", "🦄", "💩", "🧙‍♂️"];
 
+    const WEEKDAYS = [
+      { key: "mon", label: "Mon" },
+      { key: "tue", label: "Tue" },
+      { key: "wed", label: "Wed" },
+      { key: "thu", label: "Thu" },
+      { key: "fri", label: "Fri" },
+      { key: "sat", label: "Sat" },
+      { key: "sun", label: "Sun" }
+    ];
+
+    const ALL_DAY_KEYS = WEEKDAYS.map((w) => w.key);
+
     const DEFAULT_MORNING_ROUTINE = [
-      { id: "m1", icon: "🥣", label: "Eat brekkie", hamish: false, seb: false },
-      { id: "m2", icon: "🪥", label: "Clean teeth", hamish: false, seb: false },
-      { id: "m3", icon: "👔", label: "Get dressed", hamish: false, seb: false },
-      { id: "m4", icon: "🎒", label: "Pack bag", hamish: false, seb: false },
-      { id: "m5", icon: "👟", label: "Shoes on", hamish: false, seb: false }
+      { id: "m1", icon: "🥣", label: "Eat brekkie", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "m2", icon: "🪥", label: "Clean teeth", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "m3", icon: "👔", label: "Get dressed", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "m4", icon: "🎒", label: "Pack bag", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "m5", icon: "👟", label: "Shoes on", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
     const DEFAULT_AFTERNOON_ROUTINE = [
-      { id: "a1", icon: "🥪", label: "Lunchboxes out", hamish: false, seb: false },
-      { id: "a2", icon: "🧸", label: "Tidy play area", hamish: false, seb: false },
-      { id: "a3", icon: "🍽️", label: "Set table", hamish: false, seb: false },
-      { id: "a4", icon: "🧼", label: "Plates away", hamish: false, seb: false }
+      { id: "a1", icon: "🥪", label: "Lunchboxes out", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "a2", icon: "🧸", label: "Tidy play area", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "a3", icon: "🍽️", label: "Set table", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
+      { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v12";
+    const STORAGE_KEY = "my_family_calendar_state_v13";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -257,6 +269,39 @@
 
     function dateKey(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getTodayWeekdayMeta() {
+      const now = new Date();
+      const map = {
+        0: { key: "sun", label: "Sun" },
+        1: { key: "mon", label: "Mon" },
+        2: { key: "tue", label: "Tue" },
+        3: { key: "wed", label: "Wed" },
+        4: { key: "thu", label: "Thu" },
+        5: { key: "fri", label: "Fri" },
+        6: { key: "sat", label: "Sat" }
+      };
+      return map[now.getDay()] || map[1];
+    }
+
+    function normalizeTaskDays(rawDays) {
+      if (!Array.isArray(rawDays)) return [...ALL_DAY_KEYS];
+      const validSet = new Set(ALL_DAY_KEYS);
+      return rawDays.filter((d) => validSet.has(d));
+    }
+
+    function hydrateRoutineList(rawList, fallbackList) {
+      const source = Array.isArray(rawList) && rawList.length ? rawList : fallbackList;
+      return source.map((item) => ({
+        ...item,
+        days: normalizeTaskDays(item.days)
+      }));
+    }
+
+    function isDailyTask(task) {
+      const days = normalizeTaskDays(task.days);
+      return ALL_DAY_KEYS.every((k) => days.includes(k));
     }
 
     function clearRoutineChecksInLists(morningList, afternoonList) {
@@ -344,12 +389,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const p = JSON.parse(raw);
-          let morningList = Array.isArray(p.morningRoutine) && p.morningRoutine.length
+          const rawMorningSource = Array.isArray(p.morningRoutine) && p.morningRoutine.length
             ? p.morningRoutine
-            : (Array.isArray(p.routine) && p.routine.length ? p.routine : structuredClone(DEFAULT_MORNING_ROUTINE));
-          let afternoonList = Array.isArray(p.afternoonRoutine) && p.afternoonRoutine.length
-            ? p.afternoonRoutine
-            : structuredClone(DEFAULT_AFTERNOON_ROUTINE);
+            : (Array.isArray(p.routine) && p.routine.length ? p.routine : DEFAULT_MORNING_ROUTINE);
+          let morningList = hydrateRoutineList(rawMorningSource, DEFAULT_MORNING_ROUTINE);
+          let afternoonList = hydrateRoutineList(p.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE);
 
           const savedDateKey = typeof p.lastRoutineDateKey === "string" ? p.lastRoutineDateKey : todayStr;
           if (savedDateKey !== todayStr) {
@@ -724,6 +768,30 @@
       render();
     }
 
+    function toggleTaskDaily(id) {
+      const list = getActiveRoutineList();
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      row.days = isDailyTask(row) ? [] : [...ALL_DAY_KEYS];
+      saveState();
+      render();
+    }
+
+    function toggleTaskDay(id, dayKeyStr) {
+      const list = getActiveRoutineList();
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      const cur = new Set(normalizeTaskDays(row.days));
+      if (cur.has(dayKeyStr)) {
+        cur.delete(dayKeyStr);
+      } else {
+        cur.add(dayKeyStr);
+      }
+      row.days = ALL_DAY_KEYS.filter((k) => cur.has(k));
+      saveState();
+      render();
+    }
+
     function updateRoutineLabel(id, value) {
       const list = getActiveRoutineList();
       const row = list.find((r) => r.id === id);
@@ -749,11 +817,13 @@
       const icon = (iconEl?.value || "").trim() || "⭐";
       if (!label) return;
       const prefix = state.routineMode === "afternoon" ? "a" : "m";
+      const todayKeyStr = getTodayWeekdayMeta().key;
       const list = getActiveRoutineList();
       list.push({
         id: `${prefix}-${Date.now()}`,
         icon,
         label,
+        days: [todayKeyStr],
         hamish: false,
         seb: false
       });
@@ -874,14 +944,20 @@
     function renderRoutineDrawer() {
       if (state.routineMode === "off") return "";
       const isAfternoon = state.routineMode === "afternoon";
-      const heading = isAfternoon ? "Afternoon Routine · Hamish & Seb" : "Morning Routine · Hamish & Seb";
+      const todayMeta = getTodayWeekdayMeta();
+      const heading = isAfternoon
+        ? `Afternoon Routine · ${todayMeta.label} · Hamish & Seb`
+        : `Morning Routine · ${todayMeta.label} · Hamish & Seb`;
       const placeholder = isAfternoon ? "New afternoon task for Hamish & Seb…" : "New morning task for Hamish & Seb…";
       const list = getActiveRoutineList();
+      const visibleList = editingRoutine
+        ? list
+        : list.filter((r) => normalizeTaskDays(r.days).includes(todayMeta.key));
       const hamishMember = memberObj("hamish");
       const sebMember = memberObj("seb");
 
       return `
-        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3 shadow-sm flex flex-col gap-2 shrink-0 max-h-[210px] overflow-y-auto smooth-scroll">
+        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3 shadow-sm flex flex-col gap-2 shrink-0 max-h-[225px] overflow-y-auto smooth-scroll">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-extrabold text-slate-900">${heading}</h2>
             <div class="flex items-center gap-2">
@@ -903,30 +979,63 @@
           ` : ""}
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
-            ${list.map((r) => `
-              <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5">
-                ${editingRoutine ? `
-                  <div class="flex items-center gap-2 flex-1 min-w-0">
-                    <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${r.id}', this.value)" class="w-10 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-sm text-center shrink-0" />
-                    <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
-                    <button onclick="removeRoutineTask('${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
-                  </div>
-                ` : `
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-sm shrink-0">${esc(r.icon || "⭐")}</span>
-                    <span class="text-xs font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="toggleRoutineCheck('${r.id}', 'hamish')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
-                      r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
-                    }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
-                    <button onclick="toggleRoutineCheck('${r.id}', 'seb')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
-                      r.seb ? sebMember.checkActive : sebMember.checkIdle
-                    }">${r.seb ? "✓ Seb" : "Seb"}</button>
-                  </div>
-                `}
-              </div>
-            `).join("")}
+            ${visibleList.length === 0
+              ? `<div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-500 text-center">No routine tasks scheduled for ${todayMeta.label}. Tap Edit to assign days.</div>`
+              : visibleList.map((r) => {
+                  const taskDays = normalizeTaskDays(r.days);
+                  const daily = isDailyTask(r);
+                  return `
+                    <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5">
+                      ${editingRoutine ? `
+                        <div class="flex flex-col gap-1.5 flex-1 min-w-0">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${r.id}', this.value)" class="w-9 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-sm text-center shrink-0" />
+                            <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
+                            <button onclick="removeRoutineTask('${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              onclick="toggleTaskDaily('${r.id}')"
+                              class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
+                                daily
+                                  ? "bg-sky-600 border-sky-600 text-white"
+                                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                              }"
+                            >Daily</button>
+                            ${WEEKDAYS.map((wd) => {
+                              const active = taskDays.includes(wd.key);
+                              return `
+                                <button
+                                  type="button"
+                                  onclick="toggleTaskDay('${r.id}', '${wd.key}')"
+                                  class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition ${
+                                    active
+                                      ? "bg-sky-100 border-sky-400 text-sky-950"
+                                      : "bg-white border-slate-200 text-slate-500 hover:bg-slate-100"
+                                  }"
+                                >${wd.label}</button>
+                              `;
+                            }).join("")}
+                          </div>
+                        </div>
+                      ` : `
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="text-sm shrink-0">${esc(r.icon || "⭐")}</span>
+                          <span class="text-xs font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <button onclick="toggleRoutineCheck('${r.id}', 'hamish')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                            r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
+                          }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
+                          <button onclick="toggleRoutineCheck('${r.id}', 'seb')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                            r.seb ? sebMember.checkActive : sebMember.checkIdle
+                          }">${r.seb ? "✓ Seb" : "Seb"}</button>
+                        </div>
+                      `}
+                    </div>
+                  `;
+                }).join("")}
           </div>
         </section>
       `;
@@ -939,7 +1048,7 @@
       const routineOpen = state.routineMode !== "off";
       const isCompressed = gridScaleMode === "compress";
       const panelHeightClass = routineOpen
-        ? "max-h-[calc(100vh-445px)] min-h-[180px]"
+        ? "max-h-[calc(100vh-460px)] min-h-[170px]"
         : "max-h-[calc(100vh-195px)] min-h-[260px]";
 
       let calendarBody = "";
@@ -991,7 +1100,7 @@
         const hours = Array.from({ length: totalHours + 1 }, (_, i) => startHour + i);
 
         // In compress mode, fit the 12 hours into the available calendar pane height; in full mode, expand to 62px/hr
-        const availablePanePx = Math.max(240, window.innerHeight - (routineOpen ? 565 : 315));
+        const availablePanePx = Math.max(240, window.innerHeight - (routineOpen ? 580 : 315));
         const hourH = isCompressed ? Math.max(20, Math.floor(availablePanePx / totalHours)) : 62;
         const gridH = totalHours * hourH;
 
