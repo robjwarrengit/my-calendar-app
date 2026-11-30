@@ -660,23 +660,59 @@
       return days;
     }
 
-    function getEventsForDay(dayDate) {
-      const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
-      const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
+function getAllDayBounds(ev) {
+  const sDate = new Date(ev.start);
+  const eDate = new Date(ev.end || ev.start);
 
-      return liveEvents
-        .filter((ev) => {
-          if (!state.selectedMembers.includes(ev.memberId)) return false;
-          const s = new Date(ev.start);
-          const e = new Date(ev.end || ev.start);
-          return s <= dayEnd && e >= dayStart;
-        })
-        .sort((a, b) => {
-          if (a.allDay && !b.allDay) return -1;
-          if (!a.allDay && b.allDay) return 1;
-          return new Date(a.start) - new Date(b.start);
-        });
-    }
+  // All-day values are often represented in UTC (e.g. T00:00:00.000Z to T23:59:59.999Z).
+  // Read UTC Y/M/D so local timezone offsets don't push the end day forward.
+  const startLocal = new Date(sDate.getUTCFullYear(), sDate.getUTCMonth(), sDate.getUTCDate(), 0, 0, 0, 0);
+  let endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate(), 23, 59, 59, 999);
+
+  // If an all-day end timestamp is an exclusive midnight (00:00:00.000) after start, step back 1 day.
+  if (
+    eDate.getUTCHours() === 0 &&
+    eDate.getUTCMinutes() === 0 &&
+    eDate.getUTCSeconds() === 0 &&
+    eDate.getUTCMilliseconds() === 0 &&
+    endLocal > startLocal
+  ) {
+    endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate() - 1, 23, 59, 59, 999);
+  }
+
+  if (endLocal < startLocal) {
+    endLocal = new Date(startLocal.getFullYear(), startLocal.getMonth(), startLocal.getDate(), 23, 59, 59, 999);
+  }
+
+  return { startLocal, endLocal };
+}
+
+
+
+
+    
+   function getEventsForDay(dayDate) {
+  const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
+  const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
+
+  return liveEvents
+    .filter((ev) => {
+      if (!state.selectedMembers.includes(ev.memberId)) return false;
+      if (ev.allDay) {
+        const { startLocal, endLocal } = getAllDayBounds(ev);
+        return startLocal <= dayEnd && endLocal >= dayStart;
+      }
+      const s = new Date(ev.start);
+      const e = new Date(ev.end || ev.start);
+      return s <= dayEnd && e >= dayStart;
+    })
+    .sort((a, b) => {
+      if (a.allDay && !b.allDay) return -1;
+      if (!a.allDay && b.allDay) return 1;
+      return new Date(a.start) - new Date(b.start);
+    });
+}
+
 
     function layoutTimedEvents(timedEvents) {
       const items = timedEvents.map((ev) => {
