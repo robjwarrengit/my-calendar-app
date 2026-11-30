@@ -20,6 +20,15 @@
       -webkit-overflow-scrolling: touch;
       scroll-behavior: smooth;
     }
+    @keyframes rewardPopFlash {
+      0% { opacity: 0; transform: scale(0.72); }
+      18% { opacity: 1; transform: scale(1.06); }
+      72% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.95); }
+    }
+    .reward-flash {
+      animation: rewardPopFlash 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -32,19 +41,19 @@
         <span id="headerTitleIcon" class="text-2xl sm:text-3xl leading-none select-none" aria-hidden="true">🐨</span>
       </div>
 
-      <!-- Top-Right Date/Time + Weather Only -->
+      <!-- Top-Right Weather (Left) + Time/Date (Far Top-Right) -->
       <div class="flex items-center gap-4">
-        <div class="text-right">
-          <div id="liveClock" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 leading-none">20:15</div>
-          <div id="liveDateLine" class="text-sm font-semibold text-slate-600 mt-1">Friday 27 Nov</div>
-        </div>
-
         <div class="flex items-center gap-2.5 bg-amber-50/80 border border-amber-200/80 rounded-2xl px-3.5 py-2">
           <span class="text-xl leading-none">☀️</span>
           <div>
             <div class="text-sm font-extrabold text-slate-900 leading-tight">22°C</div>
             <div class="text-xs text-slate-500 leading-tight">Sunny &amp; Breezy</div>
           </div>
+        </div>
+
+        <div class="text-right">
+          <div id="liveClock" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 leading-none">20:15</div>
+          <div id="liveDateLine" class="text-sm font-semibold text-slate-600 mt-1">Friday 27 Nov</div>
         </div>
       </div>
     </div>
@@ -63,6 +72,21 @@
             <line x1="3" y1="10" x2="21" y2="10"></line>
           </svg>
           <span class="text-xs font-bold">Schedule</span>
+        </button>
+
+        <button id="navRoutines" onclick="setActiveSection('routines')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span class="text-xs font-semibold">Routines</span>
         </button>
 
         <button id="navTodo" onclick="setActiveSection('todo')" class="relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
@@ -253,15 +277,18 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v13";
+    const STORAGE_KEY = "my_family_calendar_state_v14";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
-    let activeSection = "schedule";
+    let activeSection = "schedule"; // "schedule" | "routines" | "todo" | "plans" | "settings"
     let viewMode = "grid"; // "grid" | "list"
     let gridScaleMode = "compress"; // "compress" | "full"
     let stepDays = 7; // 7 (week-by-week) or 1
     let editingRoutine = false;
+    let editingRoutineTarget = "morning"; // "morning" | "afternoon" (used in dedicated Routines view)
+    let rewardCelebration = null; // { period: "morning"|"afternoon", childName: "Hamish"|"Seb", key: number }
+    let rewardTimerId = null;
     let liveEvents = [];
     let feedStatuses = [];
     let usingFallback = true;
@@ -741,35 +768,75 @@
       render();
     }
 
-    function getActiveRoutineList() {
-      return state.routineMode === "afternoon" ? state.afternoonRoutine : state.morningRoutine;
+    function getRoutineListByPeriod(period) {
+      return period === "afternoon" ? state.afternoonRoutine : state.morningRoutine;
     }
 
-    function setActiveRoutineList(nextList) {
-      if (state.routineMode === "afternoon") {
+    function setRoutineListByPeriod(period, nextList) {
+      if (period === "afternoon") {
         state.afternoonRoutine = nextList;
       } else {
         state.morningRoutine = nextList;
       }
     }
 
-    function toggleEditRoutine() {
-      editingRoutine = !editingRoutine;
+    function toggleEditRoutine(period = null) {
+      if (period) {
+        if (editingRoutine && editingRoutineTarget === period) {
+          editingRoutine = false;
+        } else {
+          editingRoutineTarget = period;
+          editingRoutine = true;
+        }
+      } else {
+        editingRoutine = !editingRoutine;
+        if (editingRoutine) {
+          editingRoutineTarget = state.routineMode === "afternoon" ? "afternoon" : "morning";
+        }
+      }
       render();
     }
 
-    function toggleRoutineCheck(id, child) {
-      const list = getActiveRoutineList();
+    function triggerRewardCelebration(period, child) {
+      const childName = child === "hamish" ? "Hamish" : "Seb";
+      rewardCelebration = {
+        period,
+        childName,
+        key: Date.now()
+      };
+      if (rewardTimerId) {
+        clearTimeout(rewardTimerId);
+      }
+      rewardTimerId = setTimeout(() => {
+        rewardCelebration = null;
+        rewardTimerId = null;
+        render();
+      }, 1450);
+    }
+
+    function toggleRoutineCheck(period, id, child) {
+      const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
       if (!row) return;
+
+      const todayKeyStr = getTodayWeekdayMeta().key;
+      const todaysTasks = list.filter((r) => normalizeTaskDays(r.days).includes(todayKeyStr));
+      const wasAllDone = todaysTasks.length > 0 && todaysTasks.every((r) => Boolean(r[child]));
+
       row[child] = !row[child];
       state.lastRoutineDateKey = dateKey(new Date());
+
+      const isNowAllDone = todaysTasks.length > 0 && todaysTasks.every((r) => Boolean(r[child]));
+      if (!wasAllDone && isNowAllDone && row[child]) {
+        triggerRewardCelebration(period, child);
+      }
+
       saveState();
       render();
     }
 
-    function toggleTaskDaily(id) {
-      const list = getActiveRoutineList();
+    function toggleTaskDaily(period, id) {
+      const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.days = isDailyTask(row) ? [] : [...ALL_DAY_KEYS];
@@ -777,8 +844,8 @@
       render();
     }
 
-    function toggleTaskDay(id, dayKeyStr) {
-      const list = getActiveRoutineList();
+    function toggleTaskDay(period, id, dayKeyStr) {
+      const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
       if (!row) return;
       const cur = new Set(normalizeTaskDays(row.days));
@@ -792,16 +859,16 @@
       render();
     }
 
-    function updateRoutineLabel(id, value) {
-      const list = getActiveRoutineList();
+    function updateRoutineLabel(period, id, value) {
+      const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.label = value;
       saveState();
     }
 
-    function updateRoutineIcon(id, value) {
-      const list = getActiveRoutineList();
+    function updateRoutineIcon(period, id, value) {
+      const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.icon = value.trim() || "⭐";
@@ -809,16 +876,16 @@
       render();
     }
 
-    function addRoutineTask(e) {
+    function addRoutineTask(e, period) {
       e.preventDefault();
-      const labelEl = document.getElementById("newRoutineLabel");
-      const iconEl = document.getElementById("newRoutineIcon");
+      const labelEl = document.getElementById(`newRoutineLabel-${period}`);
+      const iconEl = document.getElementById(`newRoutineIcon-${period}`);
       const label = (labelEl?.value || "").trim();
       const icon = (iconEl?.value || "").trim() || "⭐";
       if (!label) return;
-      const prefix = state.routineMode === "afternoon" ? "a" : "m";
+      const prefix = period === "afternoon" ? "a" : "m";
       const todayKeyStr = getTodayWeekdayMeta().key;
-      const list = getActiveRoutineList();
+      const list = getRoutineListByPeriod(period);
       list.push({
         id: `${prefix}-${Date.now()}`,
         icon,
@@ -831,18 +898,21 @@
       render();
     }
 
-    function removeRoutineTask(id) {
-      const list = getActiveRoutineList();
+    function removeRoutineTask(period, id) {
+      const list = getRoutineListByPeriod(period);
       if (list.length <= 1) return;
-      setActiveRoutineList(list.filter((r) => r.id !== id));
+      setRoutineListByPeriod(period, list.filter((r) => r.id !== id));
       saveState();
       render();
     }
 
-    function resetRoutineChecks() {
-      const list = getActiveRoutineList();
-      setActiveRoutineList(list.map((r) => ({ ...r, hamish: false, seb: false })));
+    function resetRoutineChecks(period) {
+      const list = getRoutineListByPeriod(period);
+      setRoutineListByPeriod(period, list.map((r) => ({ ...r, hamish: false, seb: false })));
       state.lastRoutineDateKey = dateKey(new Date());
+      if (rewardCelebration?.period === period) {
+        rewardCelebration = null;
+      }
       saveState();
       render();
     }
@@ -854,13 +924,19 @@
 
     function setActiveSection(sec) {
       activeSection = sec;
-      const map = { schedule: "navSchedule", todo: "navTodo", plans: "navPlans", settings: "navSettings" };
+      const map = {
+        schedule: "navSchedule",
+        routines: "navRoutines",
+        todo: "navTodo",
+        plans: "navPlans",
+        settings: "navSettings"
+      };
       Object.entries(map).forEach(([k, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
         el.className = k === sec
-          ? "flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200/80 transition"
-          : "flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition";
+          ? "relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200/80 transition"
+          : "relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition";
       });
       render();
     }
@@ -911,12 +987,6 @@
             <button onclick="setStep(7)" class="px-2.5 h-7 rounded-lg text-xs font-bold transition ${stepDays === 7 ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}">7d</button>
             <button onclick="setStep(1)" class="px-2.5 h-7 rounded-lg text-xs font-bold transition ${stepDays === 1 ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}">1d</button>
           </div>
-
-          <button onclick="toggleWeekend()" class="h-7 px-3 rounded-xl border text-xs font-bold transition ${
-            state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
-          </button>
         </div>
       `;
 
@@ -941,62 +1011,92 @@
       return `${new Date(ev.start).toLocaleTimeString([], opts)}–${new Date(ev.end || ev.start).toLocaleTimeString([], opts)}`;
     }
 
-    function renderRoutineDrawer() {
-      if (state.routineMode === "off") return "";
-      const isAfternoon = state.routineMode === "afternoon";
+    function renderRewardFlashOverlay(period, large = false) {
+      if (!rewardCelebration || rewardCelebration.period !== period) return "";
+      return `
+        <div key="${rewardCelebration.key}" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-emerald-500/15 backdrop-blur-[1px]">
+          <div class="reward-flash flex flex-col items-center gap-1 rounded-3xl bg-emerald-500 text-white px-5 py-3.5 shadow-xl border-2 border-white">
+            <svg class="${large ? "w-14 h-14" : "w-10 h-10"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span class="${large ? "text-base" : "text-xs"} font-extrabold tracking-tight">${esc(rewardCelebration.childName)} All Done!</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoutineCard(period, { large = false } = {}) {
+      const isAfternoon = period === "afternoon";
       const todayMeta = getTodayWeekdayMeta();
       const heading = isAfternoon
-        ? `Afternoon Routine · ${todayMeta.label} · Hamish & Seb`
-        : `Morning Routine · ${todayMeta.label} · Hamish & Seb`;
-      const placeholder = isAfternoon ? "New afternoon task for Hamish & Seb…" : "New morning task for Hamish & Seb…";
-      const list = getActiveRoutineList();
-      const visibleList = editingRoutine
+        ? `Afternoon Routine · ${todayMeta.label}`
+        : `Morning Routine · ${todayMeta.label}`;
+      const subBadge = isAfternoon ? "Evening" : "Morning";
+      const placeholder = isAfternoon
+        ? "New afternoon task for Hamish & Seb…"
+        : "New morning task for Hamish & Seb…";
+      const isEditingThis = editingRoutine && (!large || editingRoutineTarget === period);
+      const list = getRoutineListByPeriod(period);
+      const visibleList = isEditingThis
         ? list
         : list.filter((r) => normalizeTaskDays(r.days).includes(todayMeta.key));
       const hamishMember = memberObj("hamish");
       const sebMember = memberObj("seb");
 
+      const containerClasses = large
+        ? "relative bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-3.5 min-h-0 overflow-y-auto smooth-scroll"
+        : "relative bg-white rounded-2xl border border-sky-200 p-3 shadow-sm flex flex-col gap-2 shrink-0 max-h-[225px] overflow-y-auto smooth-scroll";
+
+      const gridClasses = large
+        ? "grid grid-cols-1 gap-2.5"
+        : "grid grid-cols-1 md:grid-cols-2 gap-1.5";
+
       return `
-        <section id="routinePanel" class="bg-white rounded-2xl border border-sky-200 p-3 shadow-sm flex flex-col gap-2 shrink-0 max-h-[225px] overflow-y-auto smooth-scroll">
+        <section class="${containerClasses}">
+          ${renderRewardFlashOverlay(period, large)}
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-slate-900">${heading}</h2>
-            <div class="flex items-center gap-2">
-              <button onclick="toggleEditRoutine()" class="px-3 py-1 rounded-xl border text-xs font-bold transition ${
-                editingRoutine ? "bg-sky-50 border-sky-300 text-sky-800" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
-              }">${editingRoutine ? "Done" : "Edit"}</button>
-              <button onclick="resetRoutineChecks()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xl leading-none">${isAfternoon ? "🌇" : "🌅"}</span>
+              <h2 class="${large ? "text-lg sm:text-xl" : "text-sm"} font-extrabold text-slate-900 truncate">${heading}</h2>
+              ${large ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">${subBadge}</span>` : ""}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="toggleEditRoutine('${period}')" class="px-3 ${large ? "py-1.5 text-xs" : "py-1 text-xs"} rounded-xl border font-bold transition ${
+                isEditingThis ? "bg-sky-50 border-sky-300 text-sky-800" : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
+              }">${isEditingThis ? "Done" : "Edit"}</button>
+              <button onclick="resetRoutineChecks('${period}')" class="px-3 ${large ? "py-1.5 text-xs" : "py-1 text-xs"} rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">
                 Reset
               </button>
             </div>
           </div>
 
-          ${editingRoutine ? `
-            <form onsubmit="addRoutineTask(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
-              <input id="newRoutineIcon" type="text" maxlength="4" placeholder="⭐" class="w-12 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-center" />
-              <input id="newRoutineLabel" type="text" placeholder="${esc(placeholder)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs" />
-              <button class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">Add Task</button>
+          ${isEditingThis ? `
+            <form onsubmit="addRoutineTask(event, '${period}')" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
+              <input id="newRoutineIcon-${period}" type="text" maxlength="4" placeholder="⭐" class="w-12 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-center" />
+              <input id="newRoutineLabel-${period}" type="text" placeholder="${esc(placeholder)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+              <button class="px-3.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">Add Task</button>
             </form>
           ` : ""}
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          <div class="${gridClasses}">
             ${visibleList.length === 0
-              ? `<div class="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-500 text-center">No routine tasks scheduled for ${todayMeta.label}. Tap Edit to assign days.</div>`
+              ? `<div class="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-4 text-xs sm:text-sm text-slate-500 text-center">No routine tasks scheduled for ${todayMeta.label}. Tap Edit to assign days.</div>`
               : visibleList.map((r) => {
                   const taskDays = normalizeTaskDays(r.days);
                   const daily = isDailyTask(r);
                   return `
-                    <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5">
-                      ${editingRoutine ? `
+                    <div class="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 ${large ? "px-4 py-3" : "px-2.5 py-1.5"}">
+                      ${isEditingThis ? `
                         <div class="flex flex-col gap-1.5 flex-1 min-w-0">
                           <div class="flex items-center gap-1.5 min-w-0">
-                            <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${r.id}', this.value)" class="w-9 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-sm text-center shrink-0" />
-                            <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
-                            <button onclick="removeRoutineTask('${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
+                            <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${period}', '${r.id}', this.value)" class="w-9 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-sm text-center shrink-0" />
+                            <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${period}', '${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
+                            <button onclick="removeRoutineTask('${period}', '${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
                           </div>
                           <div class="flex flex-wrap items-center gap-1">
                             <button
                               type="button"
-                              onclick="toggleTaskDaily('${r.id}')"
+                              onclick="toggleTaskDaily('${period}', '${r.id}')"
                               class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
                                 daily
                                   ? "bg-sky-600 border-sky-600 text-white"
@@ -1008,7 +1108,7 @@
                               return `
                                 <button
                                   type="button"
-                                  onclick="toggleTaskDay('${r.id}', '${wd.key}')"
+                                  onclick="toggleTaskDay('${period}', '${r.id}', '${wd.key}')"
                                   class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold transition ${
                                     active
                                       ? "bg-sky-100 border-sky-400 text-sky-950"
@@ -1020,15 +1120,15 @@
                           </div>
                         </div>
                       ` : `
-                        <div class="flex items-center gap-2 min-w-0">
-                          <span class="text-sm shrink-0">${esc(r.icon || "⭐")}</span>
-                          <span class="text-xs font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="${large ? "text-xl" : "text-sm"} shrink-0">${esc(r.icon || "⭐")}</span>
+                          <span class="${large ? "text-base" : "text-xs"} font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                          <button onclick="toggleRoutineCheck('${r.id}', 'hamish')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                        <div class="flex items-center ${large ? "gap-2" : "gap-1.5"} shrink-0">
+                          <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'hamish')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
                             r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
                           }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
-                          <button onclick="toggleRoutineCheck('${r.id}', 'seb')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                          <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'seb')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
                             r.seb ? sebMember.checkActive : sebMember.checkIdle
                           }">${r.seb ? "✓ Seb" : "Seb"}</button>
                         </div>
@@ -1038,6 +1138,22 @@
                 }).join("")}
           </div>
         </section>
+      `;
+    }
+
+    function renderDedicatedRoutines() {
+      const todayMeta = getTodayWeekdayMeta();
+      document.getElementById("mainContent").innerHTML = `
+        <div class="flex items-center justify-between gap-2 px-0.5 pt-0.5 shrink-0">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Kids Routines · ${todayMeta.label}</h2>
+            <p class="text-xs text-slate-500">Tap a name when each step is finished — progress stays synced with the main Schedule view.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
+          ${renderRoutineCard("morning", { large: true })}
+          ${renderRoutineCard("afternoon", { large: true })}
+        </div>
       `;
     }
 
@@ -1056,17 +1172,17 @@
       if (viewMode === "list") {
         calendarBody = `
           <div class="smooth-scroll overflow-auto flex-1 ${panelHeightClass} rounded-2xl transition-[max-height] duration-200">
-            <div class="grid gap-3 h-full min-h-[340px]" style="grid-template-columns: repeat(${colCount}, minmax(210px, 1fr))">
+            <div class="grid gap-3 h-full min-h-[340px]" style="grid-template-columns: repeat(${colCount}, minmax(180px, 1fr))">
               ${days.map((d) => {
                 const k = dateKey(d);
                 const isToday = k === todayKey;
                 const events = getEventsForDay(d);
                 return `
                   <section class="bg-white rounded-2xl border ${isToday ? "border-sky-400" : "border-slate-200"} flex flex-col min-h-[340px] shadow-2xs">
-                    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur rounded-t-2xl px-3 py-2 border-b border-slate-100">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
-                        ${isToday ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-extrabold uppercase">Today</span>' : ""}
+                    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur rounded-t-2xl px-2.5 py-2 border-b border-slate-100">
+                      <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
+                        <span class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
+                        ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
                       </div>
                       ${renderOfficeTogglePair(d)}
                     </div>
@@ -1113,10 +1229,10 @@
                 ${days.map((d) => {
                   const isToday = dateKey(d) === todayKey;
                   return `
-                    <div class="px-1">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
-                        ${isToday ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[10px] font-extrabold uppercase">Today</span>' : ""}
+                    <div class="px-0.5 min-w-0">
+                      <div class="flex items-center gap-1 flex-nowrap min-w-0">
+                        <span class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
+                        ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
                       </div>
                       ${renderOfficeTogglePair(d)}
                     </div>
@@ -1130,7 +1246,7 @@
                 ${days.map((d) => {
                   const allDayEvs = getEventsForDay(d).filter((e) => e.allDay);
                   return `
-                    <div class="flex flex-col gap-1 min-h-[22px] px-1">
+                    <div class="flex flex-col gap-1 min-h-[22px] px-0.5">
                       ${allDayEvs.map((ev) => {
                         const m = memberObj(ev.memberId);
                         return `
@@ -1210,14 +1326,23 @@
         `
         : "";
 
+      const weekendToggleBtn = `
+        <button onclick="toggleWeekend()" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
+          state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+        }">
+          ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
+        </button>
+      `;
+
       const bottomToolbar = `
         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
               <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
               <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
             </div>
             ${scaleToggleBtn}
+            ${weekendToggleBtn}
           </div>
 
           <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
@@ -1228,10 +1353,12 @@
         </div>
       `;
 
+      const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
+
       document.getElementById("mainContent").innerHTML =
         renderFilterAndNavBar() +
         calendarBody +
-        renderRoutineDrawer() +
+        drawerHtml +
         bottomToolbar;
     }
 
@@ -1427,6 +1554,7 @@
       syncHeaderIcon();
       syncBadges();
       if (activeSection === "schedule") renderSchedule();
+      else if (activeSection === "routines") renderDedicatedRoutines();
       else if (activeSection === "todo") renderTodo();
       else if (activeSection === "plans") renderPlans();
       else if (activeSection === "settings") renderSettings();
