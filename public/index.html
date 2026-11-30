@@ -33,7 +33,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Sticky Top Dashboard Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0">
+  <header id="topHeaderBanner" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0 transition-colors">
     <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
       <!-- Top-Left Calendar Title + Funny Icon/Emoji -->
       <div class="flex items-center gap-2.5">
@@ -142,9 +142,11 @@
         label: "Blue",
         swatch: "bg-blue-500",
         dot: "bg-blue-500",
+        headerBg: "bg-blue-50/95 border-blue-200",
         pill: "bg-blue-50 border-blue-200 text-blue-900",
         card: "bg-blue-50 border-blue-200 text-blue-950",
         badgeBg: "bg-blue-600 text-white",
+        rewardBg: "bg-blue-600 text-white border-blue-200",
         checkActive: "bg-blue-100 border-blue-300 text-blue-950 line-through",
         checkIdle: "bg-white border-blue-200 text-blue-800"
       },
@@ -152,9 +154,11 @@
         label: "Green",
         swatch: "bg-emerald-500",
         dot: "bg-emerald-500",
+        headerBg: "bg-emerald-50/95 border-emerald-200",
         pill: "bg-emerald-50 border-emerald-200 text-emerald-900",
         card: "bg-emerald-50 border-emerald-200 text-emerald-950",
         badgeBg: "bg-emerald-600 text-white",
+        rewardBg: "bg-emerald-500 text-white border-emerald-100",
         checkActive: "bg-emerald-100 border-emerald-300 text-emerald-950 line-through",
         checkIdle: "bg-white border-emerald-200 text-emerald-800"
       },
@@ -162,9 +166,11 @@
         label: "Purple",
         swatch: "bg-violet-500",
         dot: "bg-violet-500",
+        headerBg: "bg-violet-50/95 border-violet-200",
         pill: "bg-violet-50 border-violet-200 text-violet-900",
         card: "bg-violet-50 border-violet-200 text-violet-950",
         badgeBg: "bg-violet-600 text-white",
+        rewardBg: "bg-violet-600 text-white border-violet-200",
         checkActive: "bg-violet-100 border-violet-300 text-violet-950 line-through",
         checkIdle: "bg-white border-violet-200 text-violet-800"
       },
@@ -172,9 +178,11 @@
         label: "Red",
         swatch: "bg-rose-500",
         dot: "bg-rose-500",
+        headerBg: "bg-rose-50/95 border-rose-200",
         pill: "bg-rose-50 border-rose-200 text-rose-900",
         card: "bg-rose-50 border-rose-200 text-rose-950",
         badgeBg: "bg-rose-600 text-white",
+        rewardBg: "bg-rose-500 text-white border-rose-100",
         checkActive: "bg-rose-100 border-rose-300 text-rose-950 line-through",
         checkIdle: "bg-white border-rose-200 text-rose-800"
       },
@@ -182,9 +190,11 @@
         label: "Teal",
         swatch: "bg-teal-500",
         dot: "bg-teal-500",
+        headerBg: "bg-teal-50/95 border-teal-200",
         pill: "bg-teal-50 border-teal-200 text-teal-900",
         card: "bg-teal-50 border-teal-200 text-teal-950",
         badgeBg: "bg-teal-600 text-white",
+        rewardBg: "bg-teal-600 text-white border-teal-200",
         checkActive: "bg-teal-100 border-teal-300 text-teal-950 line-through",
         checkIdle: "bg-white border-teal-200 text-teal-800"
       },
@@ -192,9 +202,11 @@
         label: "Yellow",
         swatch: "bg-amber-400",
         dot: "bg-amber-400",
+        headerBg: "bg-amber-50/95 border-amber-200",
         pill: "bg-amber-50 border-amber-300 text-amber-950",
         card: "bg-amber-100/90 border-amber-300 text-amber-950",
         badgeBg: "bg-amber-400 text-amber-950",
+        rewardBg: "bg-amber-400 text-amber-950 border-amber-600",
         checkActive: "bg-amber-200 border-amber-400 text-amber-950 line-through",
         checkIdle: "bg-white border-amber-300 text-amber-900"
       },
@@ -202,9 +214,11 @@
         label: "Orange",
         swatch: "bg-orange-400",
         dot: "bg-orange-400",
+        headerBg: "bg-orange-50/95 border-orange-200",
         pill: "bg-orange-50 border-orange-300 text-orange-950",
         card: "bg-orange-100/90 border-orange-300 text-orange-950",
         badgeBg: "bg-orange-500 text-white",
+        rewardBg: "bg-orange-400 text-orange-950 border-orange-600",
         checkActive: "bg-orange-200 border-orange-400 text-orange-950 line-through",
         checkIdle: "bg-white border-orange-300 text-orange-900"
       },
@@ -212,9 +226,11 @@
         label: "Sky",
         swatch: "bg-sky-500",
         dot: "bg-sky-500",
+        headerBg: "bg-sky-50/95 border-sky-200",
         pill: "bg-sky-50 border-sky-200 text-sky-900",
         card: "bg-sky-50 border-sky-200 text-sky-950",
         badgeBg: "bg-sky-600 text-white",
+        rewardBg: "bg-sky-600 text-white border-sky-200",
         checkActive: "bg-sky-100 border-sky-300 text-sky-950 line-through",
         checkIdle: "bg-white border-sky-200 text-sky-800"
       },
@@ -222,9 +238,11 @@
         label: "Indigo",
         swatch: "bg-indigo-500",
         dot: "bg-indigo-500",
+        headerBg: "bg-indigo-50/95 border-indigo-200",
         pill: "bg-indigo-50 border-indigo-200 text-indigo-900",
         card: "bg-indigo-50 border-indigo-200 text-indigo-950",
         badgeBg: "bg-indigo-600 text-white",
+        rewardBg: "bg-indigo-600 text-white border-indigo-200",
         checkActive: "bg-indigo-100 border-indigo-300 text-indigo-950 line-through",
         checkIdle: "bg-white border-indigo-200 text-indigo-800"
       },
@@ -232,13 +250,25 @@
         label: "Pink",
         swatch: "bg-pink-500",
         dot: "bg-pink-500",
+        headerBg: "bg-pink-50/95 border-pink-200",
         pill: "bg-pink-50 border-pink-200 text-pink-900",
         card: "bg-pink-50 border-pink-200 text-pink-950",
         badgeBg: "bg-pink-600 text-white",
+        rewardBg: "bg-pink-600 text-white border-pink-200",
         checkActive: "bg-pink-100 border-pink-300 text-pink-950 line-through",
         checkIdle: "bg-white border-pink-200 text-pink-800"
       }
     };
+
+    const BANNER_OPTIONS = [
+      { key: "white", label: "White", swatch: "bg-white border border-slate-300", classes: "bg-white/95 border-slate-200" },
+      ...Object.entries(COLOR_THEMES).map(([key, t]) => ({
+        key,
+        label: t.label,
+        swatch: t.swatch,
+        classes: t.headerBg
+      }))
+    ];
 
     const MEMBERS_BASE = [
       { id: "family", name: "Family", badge: "F", defaultColor: "blue" },
@@ -277,7 +307,7 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v14";
+    const STORAGE_KEY = "my_family_calendar_state_v15";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -286,8 +316,8 @@
     let gridScaleMode = "compress"; // "compress" | "full"
     let stepDays = 7; // 7 (week-by-week) or 1
     let editingRoutine = false;
-    let editingRoutineTarget = "morning"; // "morning" | "afternoon" (used in dedicated Routines view)
-    let rewardCelebration = null; // { period: "morning"|"afternoon", childName: "Hamish"|"Seb", key: number }
+    let editingRoutineTarget = "morning"; // "morning" | "afternoon"
+    let rewardCelebration = null; // { period: "morning"|"afternoon", childId: "hamish"|"seb", childName: "Hamish"|"Seb", key: number }
     let rewardTimerId = null;
     let liveEvents = [];
     let feedStatuses = [];
@@ -393,6 +423,7 @@
         routineMode: "off", // "off" | "morning" | "afternoon"
         lastRoutineDateKey: todayStr,
         titleIcon: "🐨",
+        bannerColor: "white",
         memberColors: getDefaultColors(),
         selectedMembers: MEMBERS_BASE.map((m) => m.id),
         officeFlags: {},
@@ -436,6 +467,7 @@
             routineMode: normalizeRoutineMode(p.routineMode, p.showMorningRoutine),
             lastRoutineDateKey: todayStr,
             titleIcon: typeof p.titleIcon === "string" && p.titleIcon.trim() ? p.titleIcon.trim() : "🐨",
+            bannerColor: BANNER_OPTIONS.some((b) => b.key === p.bannerColor) ? p.bannerColor : "white",
             memberColors: {
               ...getDefaultColors(),
               ...(p.memberColors || {})
@@ -465,9 +497,15 @@
       } catch (_) {}
     }
 
-    function syncHeaderIcon() {
-      const el = document.getElementById("headerTitleIcon");
-      if (el) el.textContent = state.titleIcon || "🐨";
+    function syncHeaderStyle() {
+      const iconEl = document.getElementById("headerTitleIcon");
+      if (iconEl) iconEl.textContent = state.titleIcon || "🐨";
+
+      const headerEl = document.getElementById("topHeaderBanner");
+      if (headerEl) {
+        const opt = BANNER_OPTIONS.find((b) => b.key === state.bannerColor) || BANNER_OPTIONS[0];
+        headerEl.className = `sticky top-0 z-30 backdrop-blur border-b px-4 py-3 shrink-0 transition-colors ${opt.classes}`;
+      }
     }
 
     function setTitleIcon(val) {
@@ -475,7 +513,15 @@
       if (!clean) return;
       state.titleIcon = clean;
       saveState();
-      syncHeaderIcon();
+      syncHeaderStyle();
+      render();
+    }
+
+    function setBannerColor(colorKey) {
+      if (!BANNER_OPTIONS.some((b) => b.key === colorKey)) return;
+      state.bannerColor = colorKey;
+      saveState();
+      syncHeaderStyle();
       render();
     }
 
@@ -798,10 +844,11 @@
     }
 
     function triggerRewardCelebration(period, child) {
-      const childName = child === "hamish" ? "Hamish" : "Seb";
+      const childMember = memberObj(child);
       rewardCelebration = {
         period,
-        childName,
+        childId: child,
+        childName: childMember.name,
         key: Date.now()
       };
       if (rewardTimerId) {
@@ -1013,9 +1060,11 @@
 
     function renderRewardFlashOverlay(period, large = false) {
       if (!rewardCelebration || rewardCelebration.period !== period) return "";
+      const childMember = memberObj(rewardCelebration.childId);
+      const badgeStyle = childMember.rewardBg || "bg-emerald-500 text-white border-emerald-100";
       return `
-        <div key="${rewardCelebration.key}" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-emerald-500/15 backdrop-blur-[1px]">
-          <div class="reward-flash flex flex-col items-center gap-1 rounded-3xl bg-emerald-500 text-white px-5 py-3.5 shadow-xl border-2 border-white">
+        <div key="${rewardCelebration.key}" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-slate-900/10 backdrop-blur-[1px]">
+          <div class="reward-flash flex flex-col items-center gap-1 rounded-3xl px-5 py-3.5 shadow-xl border-2 ${badgeStyle}">
             <svg class="${large ? "w-14 h-14" : "w-10 h-10"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
@@ -1145,10 +1194,7 @@
       const todayMeta = getTodayWeekdayMeta();
       document.getElementById("mainContent").innerHTML = `
         <div class="flex items-center justify-between gap-2 px-0.5 pt-0.5 shrink-0">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Kids Routines · ${todayMeta.label}</h2>
-            <p class="text-xs text-slate-500">Tap a name when each step is finished — progress stays synced with the main Schedule view.</p>
-          </div>
+          <h2 class="text-lg font-extrabold text-slate-900">Family Routines · ${todayMeta.label}</h2>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
           ${renderRoutineCard("morning", { large: true })}
@@ -1452,6 +1498,21 @@
       const members = getMembers();
       const colorKeys = Object.keys(COLOR_THEMES);
 
+      const activeBannerObj = BANNER_OPTIONS.find((b) => b.key === state.bannerColor) || BANNER_OPTIONS[0];
+      const bannerSwatches = BANNER_OPTIONS.map((opt) => {
+        const selected = state.bannerColor === opt.key;
+        return `
+          <button
+            onclick="setBannerColor('${opt.key}')"
+            title="${opt.label}"
+            aria-label="Top banner ${opt.label}"
+            class="w-6 h-6 rounded-full ${opt.swatch} transition flex items-center justify-center ${
+              selected ? "ring-2 ring-offset-2 ring-slate-900 scale-105" : "opacity-80 hover:opacity-100"
+            }"
+          ></button>
+        `;
+      }).join("");
+
       const memberColorRows = members.map((m) => `
         <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-slate-100">
           <div class="flex items-center gap-2">
@@ -1495,6 +1556,16 @@
           <div>
             <h2 class="text-base font-extrabold text-slate-900">Settings &amp; Sync</h2>
             <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code>.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold text-slate-900">Top Banner Color</span>
+              <span class="text-xs text-slate-400">(${esc(activeBannerObj.label)})</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${bannerSwatches}
+            </div>
           </div>
 
           <div class="flex flex-col gap-2.5 border-b border-slate-100 pb-4">
@@ -1551,7 +1622,7 @@
     function render() {
       ensureDailyRoutineReset();
       updateClock();
-      syncHeaderIcon();
+      syncHeaderStyle();
       syncBadges();
       if (activeSection === "schedule") renderSchedule();
       else if (activeSection === "routines") renderDedicatedRoutines();
