@@ -303,11 +303,13 @@ async function fetchCalendarEventsPayload(request, env) {
   const events = [];
 
   for (const [memberId, secretName] of Object.entries(FEED_MAP)) {
-    const feedUrl = env[secretName];
-    if (!feedUrl) {
+    const rawUrl = String(env[secretName] || "").trim().replace(/^["']|["']$/g, "");
+    if (!rawUrl) {
       feeds.push({ memberId, status: "unconfigured" });
       continue;
     }
+
+    const feedUrl = rawUrl.replace(/^webcals?:\/\//i, "https://");
 
     try {
       const targetUrl = forceRefresh
@@ -340,6 +342,7 @@ async function fetchCalendarEventsPayload(request, env) {
     syncedAt: Date.now()
   };
 }
+
 
 export default {
   async fetch(request, env, ctx) {
