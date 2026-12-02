@@ -1,195 +1,373 @@
-import ICAL from "ical.js";
+const SHARED_STATE_KEY = "shared_v1";
 
-const MEMBERS = [
-  { id: "family", name: "Family", secretKey: "ICS_URL_FAMILY" },
-  { id: "nat", name: "Nat", secretKey: "ICS_URL_NAT" },
-  { id: "rob", name: "Rob", secretKey: "ICS_URL_ROB" },
-  { id: "hamish", name: "Hamish", secretKey: "ICS_URL_HAMISH" },
-  { id: "seb", name: "Seb", secretKey: "ICS_URL_SEB" }
-];
-
-export default {
-  async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/api/calendar/events") {
-      return handleEventsRequest(request, env, ctx);
-    }
-
-    return env.ASSETS.fetch(request);
-  }
+const FEED_MAP = {
+  family: "ICS_URL_FAMILY",
+  nat: "ICS_URL_NAT",
+  rob: "ICS_URL_ROB",
+  hamish: "ICS_URL_HAMISH",
+  seb: "ICS_URL_SEB"
 };
 
-async function handleEventsRequest(request, env, ctx) {
-  if (env.DEVICE_TOKEN) {
-    const authHeader = request.headers.get("Authorization") || "";
-    const tokenParam = new URL(request.url).searchParams.get("token");
-    if (authHeader !== `Bearer ${env.DEVICE_TOKEN}` && tokenParam !== env.DEVICE_TOKEN) {
-      return jsonResponse({ error: "Unauthorized" }, 401);
-    }
-  }
-
-  const reqUrl = new URL(request.url);
-  const forceRefresh = reqUrl.searchParams.get("refresh") === "1";
-  const stripNotes = reqUrl.searchParams.get("stripNotes") !== "0";
-  const hideLocation = reqUrl.searchParams.get("hideLocation") === "1";
-
-  const cache = caches.default;
-  const cacheKey = new Request(
-    `${reqUrl.origin}/api/calendar/events?stripNotes=${stripNotes}&hideLocation=${hideLocation}`,
-    { method: "GET" }
-  );
-
-  if (!forceRefresh) {
-    const cached = await cache.match(cacheKey);
-    if (cached) return cached;
-  }
-
-  const now = new Date();
-  const windowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 0, 0, 0, 0);
-  const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 35, 23, 59, 59, 999);
-
-  const allEvents = [];
-  const feedStatus = [];
-
-  for (const member of MEMBERS) {
-    const rawUrl = env[member.secretKey];
-    if (!rawUrl) {
-      feedStatus.push({ memberId: member.id, configured: false, status: "not_configured" });
-      continue;
-    }
-
-    try {
-      const fetchUrl = rawUrl.trim().replace(/^webcal:\/\//i, "https://");
-      const res = await fetch(fetchUrl, {
-        headers: { "User-Agent": "MyFamilyCalendarWorker/1.0" }
-      });
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      const icsText = await res.text();
-      const parsedEvents = parseIcsEvents(icsText, member.id, windowStart, windowEnd, {
-        stripNotes,
-        hideLocation
-      });
-
-      allEvents.push(...parsedEvents);
-      feedStatus.push({
-        memberId: member.id,
-        configured: true,
-        status: "ok",
-        count: parsedEvents.length
-      });
-    } catch (err) {
-      feedStatus.push({
-        memberId: member.id,
-        configured: true,
-        status: "error",
-        message: err.message
-      });
-    }
-  }
-
-  allEvents.sort((a, b) => a.start.localeCompare(b.start));
-
-  const payload = {
-    syncedAt: new Date().toISOString(),
-    feeds: feedStatus,
-    events: allEvents
-  };
-
-  const response = jsonResponse(payload, 200, {
-    "Cache-Control": "public, max-age=600"
-  });
-
-  ctx.waitUntil(cache.put(cacheKey, response.clone()));
-  return response;
-}
-
-function icalTimeToLocalDate(icalTime, isEndExclusive = false) {
-  if (!icalTime) return null;
-  if (icalTime.isDate) {
-    const d = new Date(icalTime.year, icalTime.month - 1, icalTime.day, 0, 0, 0, 0);
-    if (isEndExclusive) {
-      d.setMilliseconds(d.getMilliseconds() - 1);
-    }
-    return d;
-  }
-  return icalTime.toJSDate();
-}
-
-function parseIcsEvents(icsText, memberId, windowStart, windowEnd, opts) {
-  const jcalData = ICAL.parse(icsText);
-  const comp = new ICAL.Component(jcalData);
-  const vevents = comp.getAllSubcomponents("vevent");
-  const results = [];
-
-  const rangeEnd = ICAL.Time.fromJSDate(windowEnd, false);
-
-  for (const vevent of vevents) {
-    const event = new ICAL.Event(vevent);
-    const summary = event.summary || "Busy";
-    const location = opts.hideLocation ? "" : event.location || "";
-    const description = opts.stripNotes ? "" : event.description || "";
-
-    if (event.isRecurring()) {
-      const expand = event.iterator();
-      let next;
-      let guard = 0;
-
-      while ((next = expand.next()) && guard < 300) {
-        guard++;
-        if (next.compare(rangeEnd) > 0) break;
-
-        const occ = event.getOccurrenceDetails(next);
-        const isAllDay = Boolean(occ.startDate && occ.startDate.isDate);
-        const startJs = icalTimeToLocalDate(occ.startDate, false);
-        const endJs = occ.endDate ? icalTimeToLocalDate(occ.endDate, isAllDay) : startJs;
-
-        if (startJs && endJs && endJs >= windowStart && startJs <= windowEnd) {
-          results.push(formatEvent(memberId, summary, startJs, endJs, isAllDay, location, description));
-        }
-      }
-    } else {
-      const isAllDay = Boolean(event.startDate && event.startDate.isDate);
-      const startJs = icalTimeToLocalDate(event.startDate, false);
-      const endJs = event.endDate ? icalTimeToLocalDate(event.endDate, isAllDay) : startJs;
-
-      if (startJs && endJs && endJs >= windowStart && startJs <= windowEnd) {
-        results.push(formatEvent(memberId, summary, startJs, endJs, isAllDay, location, description));
-      }
-    }
-  }
-
-  return results;
-}
-
-function formatEvent(memberId, title, startJs, endJs, isAllDay, location, notes) {
-  return {
-    id: `${memberId}-${startJs.getTime()}-${title.slice(0, 12)}`,
-    memberId,
-    title,
-    start: startJs.toISOString(),
-    end: endJs.toISOString(),
-    allDay: Boolean(isAllDay),
-    location,
-    notes
-  };
-}
-
-function jsonResponse(body, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(body), {
+function jsonResponse(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
-      "Content-Type": "application/json; charset=utf-8",
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
       ...extraHeaders
     }
   });
 }
 
-const url = new URL(request.url);
-if (url.pathname === "/api/family-state") {
-  return await handleFamilyStateRequest(request, env);
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
 }
+
+function mergeOfficeFlags(base = {}, patch = {}) {
+  const next = { ...base };
+  for (const [dayKey, flags] of Object.entries(patch || {})) {
+    if (!isPlainObject(flags)) continue;
+    const prevDay = isPlainObject(next[dayKey]) ? next[dayKey] : {};
+    next[dayKey] = {
+      ...prevDay,
+      ...(flags.nat === "office" || flags.nat === "wfh" ? { nat: flags.nat } : {}),
+      ...(flags.rob === "office" || flags.rob === "wfh" ? { rob: flags.rob } : {})
+    };
+  }
+  return next;
+}
+
+function applySharedPatch(current = {}, body = {}) {
+  return {
+    officeFlags: mergeOfficeFlags(current.officeFlags, body.officeFlags),
+    morningRoutine: Array.isArray(body.morningRoutine) ? body.morningRoutine : (current.morningRoutine || null),
+    afternoonRoutine: Array.isArray(body.afternoonRoutine) ? body.afternoonRoutine : (current.afternoonRoutine || null),
+    lastRoutineDateKey: typeof body.lastRoutineDateKey === "string"
+      ? body.lastRoutineDateKey
+      : (current.lastRoutineDateKey || null),
+    todos: Array.isArray(body.todos) ? body.todos : (current.todos || null),
+    shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : (current.shoppingList || null),
+    plans: Array.isArray(body.plans) ? body.plans : (current.plans || null),
+    titleIcon: typeof body.titleIcon === "string" && body.titleIcon.trim()
+      ? body.titleIcon.trim()
+      : (current.titleIcon || null),
+    bannerColor: typeof body.bannerColor === "string" && body.bannerColor.trim()
+      ? body.bannerColor.trim()
+      : (current.bannerColor || null),
+    memberColors: isPlainObject(body.memberColors)
+      ? { ...(current.memberColors || {}), ...body.memberColors }
+      : (current.memberColors || null),
+    updatedAt: Date.now()
+  };
+}
+
+export async function handleFamilyStateRequest(request, env) {
+  if (!env.FAMILY_STATE) {
+    return jsonResponse({ error: "FAMILY_STATE KV binding missing" }, 500);
+  }
+
+  if (request.method === "GET") {
+    const stored = (await env.FAMILY_STATE.get(SHARED_STATE_KEY, "json")) || {};
+    return jsonResponse({ state: stored, syncedAt: Date.now() });
+  }
+
+  if (request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {
+      return jsonResponse({ error: "Invalid JSON body" }, 400);
+    }
+
+    const current = (await env.FAMILY_STATE.get(SHARED_STATE_KEY, "json")) || {};
+    const merged = applySharedPatch(current, body);
+    await env.FAMILY_STATE.put(SHARED_STATE_KEY, JSON.stringify(merged));
+
+    return jsonResponse({ state: merged, syncedAt: merged.updatedAt });
+  }
+
+  return jsonResponse({ error: "Method not allowed" }, 405);
+}
+
+function unfoldIcsLines(icsText) {
+  return String(icsText || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\n[ \t]/g, "");
+}
+
+function unescapeIcsText(val) {
+  return String(val || "")
+    .replace(/\\n/gi, "\n")
+    .replace(/\\,/g, ",")
+    .replace(/\\;/g, ";")
+    .replace(/\\\\/g, "\\");
+}
+
+function parseIcsDateValue(rawVal, params = {}) {
+  const clean = String(rawVal || "").trim();
+  if (!clean) return null;
+
+  // Date-only all-day format: YYYYMMDD
+  const dateOnlyMatch = clean.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (dateOnlyMatch) {
+    const y = Number(dateOnlyMatch[1]);
+    const m = Number(dateOnlyMatch[2]) - 1;
+    const d = Number(dateOnlyMatch[3]);
+    return {
+      date: new Date(Date.UTC(y, m, d, 0, 0, 0, 0)),
+      allDay: true
+    };
+  }
+
+  // Date-time format: YYYYMMDDTHHMMSS or YYYYMMDDTHHMMSSZ
+  const dtMatch = clean.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/i);
+  if (dtMatch) {
+    const y = Number(dtMatch[1]);
+    const m = Number(dtMatch[2]) - 1;
+    const d = Number(dtMatch[3]);
+    const hh = Number(dtMatch[4]);
+    const mm = Number(dtMatch[5]);
+    const ss = Number(dtMatch[6]);
+    const isUtc = Boolean(dtMatch[7]);
+
+    if (isUtc) {
+      return {
+        date: new Date(Date.UTC(y, m, d, hh, mm, ss, 0)),
+        allDay: false
+      };
+    }
+
+    // Interpret floating/TZID times in Australia/Sydney when TZID is not Z
+    const tz = params.TZID || "Australia/Sydney";
+    const isoNaive = `${String(y).padStart(4, "0")}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}T${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+    const parsedLocal = new Date(isoNaive);
+    if (!Number.isNaN(parsedLocal.getTime())) {
+      try {
+        const utcGuess = new Date(Date.UTC(y, m, d, hh, mm, ss, 0));
+        const fmt = new Intl.DateTimeFormat("en-CA", {
+          timeZone: tz,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        });
+        const parts = Object.fromEntries(
+          fmt.formatToParts(utcGuess)
+            .filter((p) => p.type !== "literal")
+            .map((p) => [p.type, p.value])
+        );
+        const asTzMs = Date.UTC(
+          Number(parts.year),
+          Number(parts.month) - 1,
+          Number(parts.day),
+          Number(parts.hour) === 24 ? 0 : Number(parts.hour),
+          Number(parts.minute),
+          Number(parts.second),
+          0
+        );
+        const offsetMs = asTzMs - utcGuess.getTime();
+        return {
+          date: new Date(utcGuess.getTime() - offsetMs),
+          allDay: false
+        };
+      } catch (_) {
+        return { date: parsedLocal, allDay: false };
+      }
+    }
+  }
+
+  const fallback = new Date(clean);
+  if (!Number.isNaN(fallback.getTime())) {
+    return { date: fallback, allDay: false };
+  }
+  return null;
+}
+
+function parseIcsLine(line) {
+  const colonIdx = line.indexOf(":");
+  if (colonIdx === -1) return null;
+  const left = line.slice(0, colonIdx);
+  const value = line.slice(colonIdx + 1);
+  const segments = left.split(";");
+  const name = segments[0].trim().toUpperCase();
+  const params = {};
+  for (let i = 1; i < segments.length; i++) {
+    const eqIdx = segments[i].indexOf("=");
+    if (eqIdx !== -1) {
+      const k = segments[i].slice(0, eqIdx).trim().toUpperCase();
+      const v = segments[i].slice(eqIdx + 1).trim().replace(/^"|"$/g, "");
+      params[k] = v;
+    }
+  }
+  return { name, params, value };
+}
+
+function parseIcsEvents(icsText, { memberId, stripNotes = true, hideLocation = false } = {}) {
+  const unfolded = unfoldIcsLines(icsText);
+  const lines = unfolded.split("\n");
+  const events = [];
+  let current = null;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (line === "BEGIN:VEVENT") {
+      current = {
+        uid: "",
+        summary: "",
+        description: "",
+        location: "",
+        dtstart: null,
+        dtend: null
+      };
+      continue;
+    }
+
+    if (line === "END:VEVENT") {
+      if (current && current.dtstart) {
+        const startParsed = parseIcsDateValue(current.dtstart.value, current.dtstart.params);
+        if (startParsed && !Number.isNaN(startParsed.date.getTime())) {
+          const endParsed = current.dtend
+            ? parseIcsDateValue(current.dtend.value, current.dtend.params)
+            : null;
+
+          const allDay = Boolean(
+            startParsed.allDay ||
+            current.dtstart.params?.VALUE === "DATE" ||
+            (endParsed && endParsed.allDay)
+          );
+
+          let endDate;
+          if (endParsed && !Number.isNaN(endParsed.date.getTime())) {
+            endDate = endParsed.date;
+          } else if (allDay) {
+            endDate = new Date(
+              Date.UTC(
+                startParsed.date.getUTCFullYear(),
+                startParsed.date.getUTCMonth(),
+                startParsed.date.getUTCDate(),
+                23,
+                59,
+                59,
+                999
+              )
+            );
+          } else {
+            endDate = new Date(startParsed.date.getTime() + 60 * 60 * 1000);
+          }
+
+          events.push({
+            id: current.uid || `${memberId}-${startParsed.date.getTime()}-${events.length}`,
+            memberId,
+            title: unescapeIcsText(current.summary || "Busy"),
+            start: startParsed.date.toISOString(),
+            end: endDate.toISOString(),
+            allDay,
+            location: hideLocation ? "" : unescapeIcsText(current.location || ""),
+            notes: stripNotes ? "" : unescapeIcsText(current.description || "")
+          });
+        }
+      }
+      current = null;
+      continue;
+    }
+
+    if (!current) continue;
+
+    const parsedLine = parseIcsLine(line);
+    if (!parsedLine) continue;
+
+    if (parsedLine.name === "UID") current.uid = parsedLine.value;
+    else if (parsedLine.name === "SUMMARY") current.summary = parsedLine.value;
+    else if (parsedLine.name === "DESCRIPTION") current.description = parsedLine.value;
+    else if (parsedLine.name === "LOCATION") current.location = parsedLine.value;
+    else if (parsedLine.name === "DTSTART") current.dtstart = parsedLine;
+    else if (parsedLine.name === "DTEND") current.dtend = parsedLine;
+  }
+
+  return events;
+}
+
+async function fetchCalendarEventsPayload(request, env) {
+  const url = new URL(request.url);
+  const stripNotes = url.searchParams.get("stripNotes") !== "0";
+  const hideLocation = url.searchParams.get("hideLocation") === "1";
+  const forceRefresh = url.searchParams.get("refresh") === "1";
+
+  const feeds = [];
+  const events = [];
+
+  for (const [memberId, secretName] of Object.entries(FEED_MAP)) {
+    const feedUrl = env[secretName];
+    if (!feedUrl) {
+      feeds.push({ memberId, status: "unconfigured" });
+      continue;
+    }
+
+    try {
+      const targetUrl = forceRefresh
+        ? `${feedUrl}${feedUrl.includes("?") ? "&" : "?"}_cb=${Date.now()}`
+        : feedUrl;
+
+      const res = await fetch(targetUrl, {
+        cf: forceRefresh
+          ? { cacheTtl: 0, cacheEverything: false }
+          : { cacheTtl: 300, cacheEverything: true }
+      });
+
+      if (!res.ok) {
+        feeds.push({ memberId, status: `error:${res.status}` });
+        continue;
+      }
+
+      const icsText = await res.text();
+      const parsed = parseIcsEvents(icsText, { memberId, stripNotes, hideLocation });
+      events.push(...parsed);
+      feeds.push({ memberId, status: "ok", count: parsed.length });
+    } catch (err) {
+      feeds.push({ memberId, status: `fetch_error:${err?.message || "unknown"}` });
+    }
+  }
+
+  return {
+    events,
+    feeds,
+    syncedAt: Date.now()
+  };
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    // If you have an email one-time PIN / session check, place it here
+    // so both /api/family-state and /api/calendar/events require authentication.
+
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/family-state") {
+      return await handleFamilyStateRequest(request, env);
+    }
+
+    if (url.pathname === "/api/calendar/events") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      try {
+        const payload = await fetchCalendarEventsPayload(request, env);
+        return jsonResponse(payload);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Failed to load calendar events" }, 500);
+      }
+    }
+
+    if (env.ASSETS) {
+      return await env.ASSETS.fetch(request);
+    }
+
+    return new Response("Not found", { status: 404 });
+  }
+};
