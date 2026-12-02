@@ -1475,26 +1475,51 @@
   const scroller = document.getElementById("timeGridScrollPane");
   if (!scroller) return;
 
-  const prevBehavior = scroller.style.scrollBehavior;
-  scroller.style.scrollBehavior = "auto";
-
-  if (pendingGridScrollHour !== null) {
-    const targetHour = pendingGridScrollHour;
+  const targetHour = pendingGridScrollHour;
+  const shouldAnchorHour = targetHour !== null;
+  if (shouldAnchorHour) {
     pendingGridScrollHour = null;
-
-    const stickyHdr = document.getElementById("timeGridStickyHeader");
-    const headerOffset = stickyHdr ? stickyHdr.offsetHeight : 0;
-    // Align 8am cleanly below the sticky header & all-day strip
-    const desired = Math.max(0, targetHour * hourH + headerOffset - 24);
-    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-    scroller.scrollTop = Math.min(desired, maxScroll);
-  } else if (preserveScroll && typeof savedScrollTop === "number") {
-    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-    scroller.scrollTop = Math.min(savedScrollTop, maxScroll);
   }
 
-  scroller.style.scrollBehavior = prevBehavior;
+  const runScroll = () => {
+    const el = document.getElementById("timeGridScrollPane");
+    if (!el) return;
+
+    const prevBehavior = el.style.scrollBehavior;
+    el.style.scrollBehavior = "auto";
+
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (shouldAnchorHour) {
+      const stickyHdr = document.getElementById("timeGridStickyHeader");
+      const headerOffset = stickyHdr ? stickyHdr.offsetHeight : 0;
+      const desired = Math.max(0, targetHour * hourH + headerOffset - 24);
+      el.scrollTop = Math.min(desired, maxScroll);
+      // If layout wasn't ready yet and scrollTop stayed 0, retry on the next frame
+      if (el.scrollTop === 0 && desired > 0 && maxScroll > 0) {
+        pendingGridScrollHour = targetHour;
+        requestAnimationFrame(() => {
+          const retryEl = document.getElementById("timeGridScrollPane");
+          if (retryEl && pendingGridScrollHour !== null) {
+            const h = pendingGridScrollHour;
+            pendingGridScrollHour = null;
+            const retryMax = Math.max(0, retryEl.scrollHeight - retryEl.clientHeight);
+            retryEl.scrollTop = Math.min(desired, retryMax);
+          }
+        });
+      }
+    } else if (preserveScroll && typeof savedScrollTop === "number") {
+      el.scrollTop = Math.min(savedScrollTop, maxScroll);
+    }
+
+    el.style.scrollBehavior = prevBehavior;
+  };
+
+  runScroll();
+  if (shouldAnchorHour) {
+    requestAnimationFrame(runScroll);
+  }
 }
+
 
 
     function renderSchedule({ preserveScroll = false } = {}) {
