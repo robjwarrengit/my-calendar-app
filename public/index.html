@@ -18,7 +18,7 @@
     }
     .smooth-scroll {
       -webkit-overflow-scrolling: touch;
-      scroll-behavior: smooth;
+      scroll-behavior: auto;
     }
     @keyframes rewardPopFlash {
       0% { opacity: 0; transform: scale(0.72); }
@@ -89,6 +89,16 @@
           <span class="text-xs font-semibold">Routines</span>
         </button>
 
+        <button id="navShopping" onclick="setActiveSection('shopping')" class="relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
+          <span id="shoppingBadge" class="absolute top-2 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="text-xs font-semibold text-center leading-tight">Shopping List</span>
+        </button>
+
         <button id="navTodo" onclick="setActiveSection('todo')" class="relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
           <span id="todoBadge" class="absolute top-2 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -120,7 +130,7 @@
 
       <!-- Sync Button + Sync Time in Left Menu -->
       <div class="mt-4 flex flex-col items-center gap-1.5">
-        <button onclick="refreshEvents(true)" class="w-full flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-slate-50 text-slate-700 border border-slate-200/90 hover:bg-slate-100 active:scale-[0.99] transition">
+        <button onclick="manualSyncAll()" class="w-full flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-slate-50 text-slate-700 border border-slate-200/90 hover:bg-slate-100 active:scale-[0.99] transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
@@ -307,11 +317,11 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v16";
+    const STORAGE_KEY = "my_family_calendar_state_v18";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
-    let activeSection = "schedule"; // "schedule" | "routines" | "todo" | "plans" | "settings"
+    let activeSection = "schedule"; // "schedule" | "routines" | "shopping" | "todo" | "plans" | "settings"
     let viewMode = "grid"; // "grid" | "list"
     let gridScaleMode = "compress"; // "compress" | "full"
     let stepDays = 7; // 7 (week-by-week) or 1
@@ -319,11 +329,14 @@
     let editingRoutineTarget = "morning"; // "morning" | "afternoon"
     let rewardCelebration = null; // { period: "morning"|"afternoon", childId: "hamish"|"seb", childName: "Hamish"|"Seb", key: number }
     let rewardTimerId = null;
-    let pendingCompressScrollHour = 8;
+    let pendingGridScrollHour = 8;
     let liveEvents = [];
     let feedStatuses = [];
     let usingFallback = true;
     let lastErrorMessage = "";
+    let sharedSyncStatus = "Local only";
+    let pushInFlight = null;
+    let queuedPatch = null;
 
     function dateKey(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -376,7 +389,11 @@
         state.morningRoutine = cleared.morning;
         state.afternoonRoutine = cleared.afternoon;
         state.lastRoutineDateKey = todayStr;
-        saveState();
+        saveState({
+          morningRoutine: state.morningRoutine,
+          afternoonRoutine: state.afternoonRoutine,
+          lastRoutineDateKey: state.lastRoutineDateKey
+        });
         return true;
       }
       return false;
@@ -430,6 +447,10 @@
         officeFlags: {},
         morningRoutine: structuredClone(DEFAULT_MORNING_ROUTINE),
         afternoonRoutine: structuredClone(DEFAULT_AFTERNOON_ROUTINE),
+        shoppingList: [
+          { id: "s1", text: "Milk & sourdough loaf", done: false },
+          { id: "s2", text: "Bananas & apples", done: false }
+        ],
         todos: [
           { id: "t1", text: "Check school excursion note for Hamish & Seb", done: false },
           { id: "t2", text: "Restock fruit & lunchbox snacks", done: false },
@@ -479,6 +500,7 @@
             officeFlags: p.officeFlags || {},
             morningRoutine: morningList,
             afternoonRoutine: afternoonList,
+            shoppingList: Array.isArray(p.shoppingList) ? p.shoppingList : baseDefaults.shoppingList,
             todos: Array.isArray(p.todos) ? p.todos : baseDefaults.todos,
             plans: Array.isArray(p.plans) ? p.plans : baseDefaults.plans,
             privacy: {
@@ -492,10 +514,186 @@
       return baseDefaults;
     }
 
-    function saveState() {
+    function saveState(sharedPatch = null) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (_) {}
+      if (sharedPatch) {
+        queueSharedPatch(sharedPatch);
+      }
+    }
+
+    function isTypingInField() {
+      const active = document.activeElement;
+      if (!active) return false;
+      const tag = active.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || active.isContentEditable;
+    }
+
+    function queueSharedPatch(patch) {
+      queuedPatch = mergeQueuedPatches(queuedPatch, patch);
+      flushSharedPatchQueue();
+    }
+
+    function mergeQueuedPatches(a, b) {
+      if (!a) return b;
+      if (!b) return a;
+      return {
+        ...a,
+        ...b,
+        officeFlags: (a.officeFlags || b.officeFlags)
+          ? { ...(a.officeFlags || {}), ...(b.officeFlags || {}) }
+          : undefined,
+        memberColors: (a.memberColors || b.memberColors)
+          ? { ...(a.memberColors || {}), ...(b.memberColors || {}) }
+          : undefined
+      };
+    }
+
+    async function flushSharedPatchQueue() {
+      if (pushInFlight || !queuedPatch) return;
+      const payload = queuedPatch;
+      queuedPatch = null;
+      sharedSyncStatus = "Saving…";
+      updateSyncMetaText();
+
+      pushInFlight = (async () => {
+        try {
+          const res = await fetch("/api/family-state", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+            redirect: "manual"
+          });
+          if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          sharedSyncStatus = `Shared ${t}`;
+        } catch (_) {
+          sharedSyncStatus = "Saved locally";
+        } finally {
+          pushInFlight = null;
+          updateSyncMetaText();
+          if (queuedPatch) {
+            flushSharedPatchQueue();
+          }
+        }
+      })();
+    }
+
+    function applyRemoteSharedState(remote) {
+      if (!remote || typeof remote !== "object") return false;
+      let changed = false;
+
+      if (remote.officeFlags && typeof remote.officeFlags === "object") {
+        const mergedOffice = { ...(state.officeFlags || {}) };
+        for (const [k, v] of Object.entries(remote.officeFlags)) {
+          if (v && typeof v === "object") {
+            mergedOffice[k] = { ...(mergedOffice[k] || {}), ...v };
+          }
+        }
+        if (JSON.stringify(mergedOffice) !== JSON.stringify(state.officeFlags)) {
+          state.officeFlags = mergedOffice;
+          changed = true;
+        }
+      }
+
+      const todayStr = dateKey(new Date());
+      const remoteDateKey = typeof remote.lastRoutineDateKey === "string" ? remote.lastRoutineDateKey : todayStr;
+
+      if (Array.isArray(remote.morningRoutine) && remote.morningRoutine.length) {
+        let nextMorning = hydrateRoutineList(remote.morningRoutine, DEFAULT_MORNING_ROUTINE);
+        if (remoteDateKey !== todayStr) {
+          nextMorning = nextMorning.map((r) => ({ ...r, hamish: false, seb: false }));
+        }
+        if (JSON.stringify(nextMorning) !== JSON.stringify(state.morningRoutine)) {
+          state.morningRoutine = nextMorning;
+          changed = true;
+        }
+      }
+
+      if (Array.isArray(remote.afternoonRoutine) && remote.afternoonRoutine.length) {
+        let nextAfternoon = hydrateRoutineList(remote.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE);
+        if (remoteDateKey !== todayStr) {
+          nextAfternoon = nextAfternoon.map((r) => ({ ...r, hamish: false, seb: false }));
+        }
+        if (JSON.stringify(nextAfternoon) !== JSON.stringify(state.afternoonRoutine)) {
+          state.afternoonRoutine = nextAfternoon;
+          changed = true;
+        }
+      }
+
+      if (state.lastRoutineDateKey !== todayStr) {
+        state.lastRoutineDateKey = todayStr;
+      }
+
+      if (Array.isArray(remote.todos) && JSON.stringify(remote.todos) !== JSON.stringify(state.todos)) {
+        state.todos = remote.todos;
+        changed = true;
+      }
+
+      if (Array.isArray(remote.shoppingList) && JSON.stringify(remote.shoppingList) !== JSON.stringify(state.shoppingList)) {
+        state.shoppingList = remote.shoppingList;
+        changed = true;
+      }
+
+      if (Array.isArray(remote.plans) && JSON.stringify(remote.plans) !== JSON.stringify(state.plans)) {
+        state.plans = remote.plans;
+        changed = true;
+      }
+
+      if (typeof remote.titleIcon === "string" && remote.titleIcon.trim() && remote.titleIcon.trim() !== state.titleIcon) {
+        state.titleIcon = remote.titleIcon.trim();
+        changed = true;
+      }
+
+      if (typeof remote.bannerColor === "string" && BANNER_OPTIONS.some((b) => b.key === remote.bannerColor) && remote.bannerColor !== state.bannerColor) {
+        state.bannerColor = remote.bannerColor;
+        changed = true;
+      }
+
+      if (remote.memberColors && typeof remote.memberColors === "object") {
+        const nextColors = { ...getDefaultColors(), ...remote.memberColors };
+        if (JSON.stringify(nextColors) !== JSON.stringify(state.memberColors)) {
+          state.memberColors = nextColors;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+      return changed;
+    }
+
+    async function pullSharedState({ silent = false } = {}) {
+      if (!silent) {
+        sharedSyncStatus = "Syncing…";
+        updateSyncMetaText();
+      }
+      try {
+        const res = await fetch("/api/family-state", {
+          cache: "no-store",
+          redirect: "manual"
+        });
+        if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const didChange = applyRemoteSharedState(data.state || data);
+        const t = new Date(data.syncedAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        sharedSyncStatus = `Shared ${t}`;
+        updateSyncMetaText();
+        if (didChange && !isTypingInField()) {
+          render();
+        }
+      } catch (_) {
+        sharedSyncStatus = "Local cache";
+        updateSyncMetaText();
+      }
     }
 
     function syncHeaderStyle() {
@@ -513,7 +711,7 @@
       const clean = String(val || "").trim();
       if (!clean) return;
       state.titleIcon = clean;
-      saveState();
+      saveState({ titleIcon: state.titleIcon });
       syncHeaderStyle();
       render();
     }
@@ -521,7 +719,7 @@
     function setBannerColor(colorKey) {
       if (!BANNER_OPTIONS.some((b) => b.key === colorKey)) return;
       state.bannerColor = colorKey;
-      saveState();
+      saveState({ bannerColor: state.bannerColor });
       syncHeaderStyle();
       render();
     }
@@ -533,7 +731,7 @@
         ...(state.memberColors || {}),
         [memberId]: colorKey
       };
-      saveState();
+      saveState({ memberColors: state.memberColors });
       render();
     }
 
@@ -620,9 +818,21 @@
       render();
     }
 
+    async function manualSyncAll() {
+      await Promise.all([
+        refreshEvents(true),
+        pullSharedState({ silent: false })
+      ]);
+    }
+
     function setSyncText(txt) {
       const el = document.getElementById("syncMeta");
       if (el) el.textContent = txt;
+    }
+
+    function updateSyncMetaText() {
+      const el = document.getElementById("syncMeta");
+      if (el) el.textContent = sharedSyncStatus;
     }
 
     function updateClock() {
@@ -766,11 +976,16 @@
 
     function toggleOffice(key, person) {
       const cur = getOffice(key);
+      const nextPersonVal = cur[person] === "office" ? "wfh" : "office";
       state.officeFlags[key] = {
         ...cur,
-        [person]: cur[person] === "office" ? "wfh" : "office"
+        [person]: nextPersonVal
       };
-      saveState();
+      saveState({
+        officeFlags: {
+          [key]: { [person]: nextPersonVal }
+        }
+      });
       render();
     }
 
@@ -806,36 +1021,34 @@
 
     function shiftWindow(direction) {
       state.startOffsetDays += direction * stepDays;
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       saveState();
       render();
     }
 
     function goToday() {
       state.startOffsetDays = 0;
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       saveState();
       render();
     }
 
     function setStep(days) {
       stepDays = days;
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       render();
     }
 
     function toggleWeekend() {
       state.showWeekend = !state.showWeekend;
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       saveState();
       render();
     }
 
     function toggleGridScaleMode() {
       gridScaleMode = gridScaleMode === "compress" ? "full" : "compress";
-      if (gridScaleMode === "compress") {
-        pendingCompressScrollHour = 8;
-      }
+      pendingGridScrollHour = 8;
       render();
     }
 
@@ -846,7 +1059,7 @@
       if (state.routineMode === "off") {
         editingRoutine = false;
       }
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       saveState();
       render();
     }
@@ -861,6 +1074,14 @@
       } else {
         state.morningRoutine = nextList;
       }
+    }
+
+    function getRoutineSharedPatch() {
+      return {
+        morningRoutine: state.morningRoutine,
+        afternoonRoutine: state.afternoonRoutine,
+        lastRoutineDateKey: state.lastRoutineDateKey
+      };
     }
 
     function toggleEditRoutine(period = null) {
@@ -915,7 +1136,7 @@
         triggerRewardCelebration(period, child);
       }
 
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -924,7 +1145,7 @@
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.days = isDailyTask(row) ? [] : [...ALL_DAY_KEYS];
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -939,7 +1160,7 @@
         cur.add(dayKeyStr);
       }
       row.days = ALL_DAY_KEYS.filter((k) => cur.has(k));
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -948,7 +1169,7 @@
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.label = value;
-      saveState();
+      saveState(getRoutineSharedPatch());
     }
 
     function updateRoutineIcon(period, id, value) {
@@ -956,7 +1177,7 @@
       const row = list.find((r) => r.id === id);
       if (!row) return;
       row.icon = value.trim() || "⭐";
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -978,7 +1199,7 @@
         hamish: false,
         seb: false
       });
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -986,7 +1207,7 @@
       const list = getRoutineListByPeriod(period);
       if (list.length <= 1) return;
       setRoutineListByPeriod(period, list.filter((r) => r.id !== id));
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
@@ -997,24 +1218,25 @@
       if (rewardCelebration?.period === period) {
         rewardCelebration = null;
       }
-      saveState();
+      saveState(getRoutineSharedPatch());
       render();
     }
 
     function setViewMode(mode) {
       viewMode = mode;
-      pendingCompressScrollHour = 8;
+      pendingGridScrollHour = 8;
       render();
     }
 
     function setActiveSection(sec) {
       activeSection = sec;
       if (sec === "schedule") {
-        pendingCompressScrollHour = 8;
+        pendingGridScrollHour = 8;
       }
       const map = {
         schedule: "navSchedule",
         routines: "navRoutines",
+        shopping: "navShopping",
         todo: "navTodo",
         plans: "navPlans",
         settings: "navSettings"
@@ -1044,6 +1266,10 @@
       const todoBadge = document.getElementById("todoBadge");
       if (todoBadge) {
         todoBadge.textContent = String(state.todos.filter((t) => !t.done).length);
+      }
+      const shoppingBadge = document.getElementById("shoppingBadge");
+      if (shoppingBadge) {
+        shoppingBadge.textContent = String(state.shoppingList.filter((i) => !i.done).length);
       }
     }
 
@@ -1245,17 +1471,18 @@
     }
 
     function applyGridScrollPosition(hourH) {
-      if (viewMode !== "grid" || gridScaleMode !== "compress" || pendingCompressScrollHour === null) {
+      if (viewMode !== "grid" || pendingGridScrollHour === null) {
         return;
       }
-      const targetHour = pendingCompressScrollHour;
-      pendingCompressScrollHour = null;
-      requestAnimationFrame(() => {
-        const scroller = document.getElementById("timeGridScrollPane");
-        if (scroller) {
-          scroller.scrollTop = Math.max(0, targetHour * hourH);
-        }
-      });
+      const targetHour = pendingGridScrollHour;
+      pendingGridScrollHour = null;
+      const scroller = document.getElementById("timeGridScrollPane");
+      if (scroller) {
+        const prevBehavior = scroller.style.scrollBehavior;
+        scroller.style.scrollBehavior = "auto";
+        scroller.scrollTop = Math.max(0, targetHour * hourH);
+        scroller.style.scrollBehavior = prevBehavior;
+      }
     }
 
     function renderSchedule() {
@@ -1269,6 +1496,7 @@
         : "max-h-[calc(100vh-195px)] min-h-[260px]";
 
       let calendarBody = "";
+      let computedHourH = 0;
 
       if (viewMode === "list") {
         calendarBody = `
@@ -1313,18 +1541,19 @@
       } else {
         const startHour = 0;
         const endHour = 24;
-        const totalHours = endHour - startHour; // 24 hours (12am - 11pm), scrollable beyond 8am - 8pm
-        const defaultWindowHours = 12; // 8am - 8pm default compressed frame
-        const hours = Array.from({ length: totalHours + 1 }, (_, i) => startHour + i);
+        const totalHours = endHour - startHour;
+        const hours = Array.from({ length: totalHours }, (_, i) => startHour + i);
 
         const availablePanePx = Math.max(240, window.innerHeight - (routineOpen ? 580 : 315));
-        const hourH = isCompressed ? Math.max(20, Math.floor(availablePanePx / defaultWindowHours)) : 62;
+        const hourH = isCompressed
+          ? Math.max(22, Math.floor(availablePanePx / 12))
+          : Math.max(48, Math.floor(availablePanePx / 9));
+        computedHourH = hourH;
         const gridH = totalHours * hourH;
 
         calendarBody = `
           <div id="timeGridScrollPane" class="smooth-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-auto flex-1 ${panelHeightClass} transition-[max-height] duration-200">
             <div class="min-w-[820px]">
-              <!-- Sticky Day + Office/WFH Header Row inside scroll pane -->
               <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="text-[10px] font-bold uppercase text-slate-400 self-end pb-0.5">Time</div>
                 ${days.map((d) => {
@@ -1341,7 +1570,6 @@
                 }).join("")}
               </div>
 
-              <!-- All-Day Strip -->
               <div class="border-b border-slate-200 bg-slate-50/70 px-3 py-1 grid gap-2 items-start" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="text-[10px] font-bold uppercase text-slate-400 pt-1">All Day</div>
                 ${days.map((d) => {
@@ -1362,13 +1590,12 @@
                 }).join("")}
               </div>
 
-              <!-- Timed Hourly Grid (12 AM – 11 PM, scrollable; 8 AM – 8 PM framed by default in Compress mode) -->
-              <div class="px-3 py-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
+              <div class="px-3 py-1 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="relative" style="height:${gridH}px">
                   ${hours.map((h) => {
-                    const top = (h - startHour) * hourH;
+                    const top = h * hourH;
                     const lbl = new Date(2026, 0, 1, h, 0).toLocaleTimeString([], { hour: "numeric" });
-                    return `<div style="top:${top - 6}px" class="absolute right-2 text-[10px] font-medium text-slate-400 leading-none">${lbl}</div>`;
+                    return `<div style="top:${top + 2}px" class="absolute right-2 text-[10px] font-medium text-slate-400 leading-none">${lbl}</div>`;
                   }).join("")}
                 </div>
 
@@ -1377,14 +1604,14 @@
                   const laidOut = layoutTimedEvents(timed);
                   return `
                     <div class="relative rounded-xl bg-slate-50/50 border border-slate-200/70" style="height:${gridH}px">
-                      ${hours.map((h) => `<div style="top:${(h - startHour) * hourH}px" class="absolute inset-x-0 border-t border-slate-200/70"></div>`).join("")}
+                      ${hours.map((h) => `<div style="top:${h * hourH}px" class="absolute inset-x-0 border-t border-slate-200/70"></div>`).join("")}
                       ${laidOut.map(({ ev, col, cols }) => {
                         const m = memberObj(ev.memberId);
                         const s = new Date(ev.start);
                         const e = new Date(ev.end || ev.start);
-                        const sDec = Math.max(startHour, s.getHours() + s.getMinutes() / 60);
-                        const eDec = Math.min(endHour, Math.max(sDec + 0.5, e.getHours() + e.getMinutes() / 60));
-                        const topPx = (sDec - startHour) * hourH;
+                        const sDec = Math.max(0, s.getHours() + s.getMinutes() / 60);
+                        const eDec = Math.min(24, Math.max(sDec + 0.5, e.getHours() + e.getMinutes() / 60));
+                        const topPx = sDec * hourH;
                         const minH = isCompressed ? Math.max(18, (eDec - sDec) * hourH) : Math.max(36, (eDec - sDec) * hourH);
                         const widthPct = 100 / cols;
                         const leftPct = col * widthPct;
@@ -1408,8 +1635,6 @@
             </div>
           </div>
         `;
-
-        applyGridScrollPosition(hourH);
       }
 
       const routineLabel =
@@ -1463,6 +1688,68 @@
         calendarBody +
         drawerHtml +
         bottomToolbar;
+
+      if (viewMode === "grid") {
+        applyGridScrollPosition(computedHourH);
+      }
+    }
+
+    function renderShopping() {
+      const hasDone = state.shoppingList.some((i) => i.done);
+      document.getElementById("mainContent").innerHTML = `
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold text-slate-900">Shopping List</h2>
+            ${hasDone ? `<button onclick="clearCheckedShopping()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Clear Checked</button>` : ""}
+          </div>
+          <form onsubmit="addShoppingItem(event)" class="flex gap-2">
+            <input id="shoppingInput" type="text" placeholder="Add item to shopping list…" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Add</button>
+          </form>
+          <ul class="divide-y divide-slate-100">
+            ${state.shoppingList.length === 0
+              ? `<li class="py-6 text-center text-sm text-slate-400">Your shopping list is empty.</li>`
+              : state.shoppingList.map((item) => `
+                <li class="py-2.5 flex items-center justify-between gap-3">
+                  <button onclick="toggleShoppingItem('${item.id}')" class="flex items-center gap-2.5 text-left flex-1">
+                    <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold ${item.done ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300"}">${item.done ? "✓" : ""}</span>
+                    <span class="text-sm ${item.done ? "line-through text-slate-400" : "text-slate-800"}">${esc(item.text)}</span>
+                  </button>
+                  <button onclick="delShoppingItem('${item.id}')" class="text-xs text-slate-400 hover:text-rose-600">Remove</button>
+                </li>
+              `).join("")}
+          </ul>
+        </section>
+      `;
+    }
+
+    function addShoppingItem(e) {
+      e.preventDefault();
+      const v = (document.getElementById("shoppingInput")?.value || "").trim();
+      if (!v) return;
+      state.shoppingList.unshift({ id: `s-${Date.now()}`, text: v, done: false });
+      saveState({ shoppingList: state.shoppingList });
+      render();
+    }
+
+    function toggleShoppingItem(id) {
+      const it = state.shoppingList.find((t) => t.id === id);
+      if (!it) return;
+      it.done = !it.done;
+      saveState({ shoppingList: state.shoppingList });
+      render();
+    }
+
+    function delShoppingItem(id) {
+      state.shoppingList = state.shoppingList.filter((t) => t.id !== id);
+      saveState({ shoppingList: state.shoppingList });
+      render();
+    }
+
+    function clearCheckedShopping() {
+      state.shoppingList = state.shoppingList.filter((t) => !t.done);
+      saveState({ shoppingList: state.shoppingList });
+      render();
     }
 
     function renderTodo() {
@@ -1493,7 +1780,7 @@
       const v = (document.getElementById("todoInput")?.value || "").trim();
       if (!v) return;
       state.todos.unshift({ id: String(Date.now()), text: v, done: false });
-      saveState();
+      saveState({ todos: state.todos });
       render();
     }
 
@@ -1501,13 +1788,13 @@
       const it = state.todos.find((t) => t.id === id);
       if (!it) return;
       it.done = !it.done;
-      saveState();
+      saveState({ todos: state.todos });
       render();
     }
 
     function delTodo(id) {
       state.todos = state.todos.filter((t) => t.id !== id);
-      saveState();
+      saveState({ todos: state.todos });
       render();
     }
 
@@ -1541,13 +1828,13 @@
       const notes = (document.getElementById("planNotes")?.value || "").trim();
       if (!title) return;
       state.plans.unshift({ id: String(Date.now()), title, notes });
-      saveState();
+      saveState({ plans: state.plans });
       render();
     }
 
     function delPlan(id) {
       state.plans = state.plans.filter((p) => p.id !== id);
-      saveState();
+      saveState({ plans: state.plans });
       render();
     }
 
@@ -1612,7 +1899,7 @@
         <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-5 overflow-y-auto">
           <div>
             <h2 class="text-base font-extrabold text-slate-900">Settings &amp; Sync</h2>
-            <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code>.</p>
+            <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code> · KV binding: <code>FAMILY_STATE</code>.</p>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
@@ -1683,6 +1970,7 @@
       syncBadges();
       if (activeSection === "schedule") renderSchedule();
       else if (activeSection === "routines") renderDedicatedRoutines();
+      else if (activeSection === "shopping") renderShopping();
       else if (activeSection === "todo") renderTodo();
       else if (activeSection === "plans") renderPlans();
       else if (activeSection === "settings") renderSettings();
@@ -1690,13 +1978,20 @@
 
     updateClock();
     setInterval(handleTick, 30000);
+    setInterval(() => pullSharedState({ silent: true }), 20000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        pullSharedState({ silent: true });
+      }
+    });
     window.addEventListener("resize", () => {
-      if (activeSection === "schedule" && viewMode === "grid" && gridScaleMode === "compress") {
+      if (activeSection === "schedule" && viewMode === "grid") {
         renderSchedule();
       }
     });
     render();
     refreshEvents(false);
+    pullSharedState({ silent: false });
   </script>
 </body>
 </html>
