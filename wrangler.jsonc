@@ -10,3 +10,12 @@
     "run_worker_first": ["/api/*"]
   }
 }
+
+{
+  "kv_namespaces": [
+    {
+      "binding": "FAMILY_STATE",
+      "id": "Pe588ceb09d464d749586627c45834bb9"
+    }
+  ]
+}
