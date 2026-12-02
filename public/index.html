@@ -1471,56 +1471,50 @@
     }
 
   function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
-  if (viewMode !== "grid") return;
-  const scroller = document.getElementById("timeGridScrollPane");
-  if (!scroller) return;
+      if (viewMode !== "grid") return;
+      const scroller = document.getElementById("timeGridScrollPane");
+      if (!scroller) return;
 
-  const targetHour = pendingGridScrollHour;
-  const shouldAnchorHour = targetHour !== null;
-  if (shouldAnchorHour) {
-    pendingGridScrollHour = null;
-  }
-
-  const runScroll = () => {
-    const el = document.getElementById("timeGridScrollPane");
-    if (!el) return;
-
-    const prevBehavior = el.style.scrollBehavior;
-    el.style.scrollBehavior = "auto";
-
-    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-    if (shouldAnchorHour) {
-      const stickyHdr = document.getElementById("timeGridStickyHeader");
-      const headerOffset = stickyHdr ? stickyHdr.offsetHeight : 0;
-      const desired = Math.max(0, targetHour * hourH + headerOffset - 24);
-      el.scrollTop = Math.min(desired, maxScroll);
-      // If layout wasn't ready yet and scrollTop stayed 0, retry on the next frame
-      if (el.scrollTop === 0 && desired > 0 && maxScroll > 0) {
-        pendingGridScrollHour = targetHour;
-        requestAnimationFrame(() => {
-          const retryEl = document.getElementById("timeGridScrollPane");
-          if (retryEl && pendingGridScrollHour !== null) {
-            const h = pendingGridScrollHour;
-            pendingGridScrollHour = null;
-            const retryMax = Math.max(0, retryEl.scrollHeight - retryEl.clientHeight);
-            retryEl.scrollTop = Math.min(desired, retryMax);
-          }
-        });
+      const targetHour = pendingGridScrollHour;
+      const shouldAnchorHour = targetHour !== null;
+      if (shouldAnchorHour) {
+        pendingGridScrollHour = null;
       }
-    } else if (preserveScroll && typeof savedScrollTop === "number") {
-      el.scrollTop = Math.min(savedScrollTop, maxScroll);
+
+      const runScroll = () => {
+        const el = document.getElementById("timeGridScrollPane");
+        if (!el) return;
+
+        const prevBehavior = el.style.scrollBehavior;
+        el.style.scrollBehavior = "auto";
+
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        if (shouldAnchorHour) {
+          const desired = Math.max(0, targetHour * hourH);
+          el.scrollTop = Math.min(desired, maxScroll);
+          if (el.scrollTop === 0 && desired > 0 && maxScroll > 0) {
+            pendingGridScrollHour = targetHour;
+            requestAnimationFrame(() => {
+              const retryEl = document.getElementById("timeGridScrollPane");
+              if (retryEl && pendingGridScrollHour !== null) {
+                pendingGridScrollHour = null;
+                const retryMax = Math.max(0, retryEl.scrollHeight - retryEl.clientHeight);
+                retryEl.scrollTop = Math.min(desired, retryMax);
+              }
+            });
+          }
+        } else if (preserveScroll && typeof savedScrollTop === "number") {
+          el.scrollTop = Math.min(savedScrollTop, maxScroll);
+        }
+
+        el.style.scrollBehavior = prevBehavior;
+      };
+
+      runScroll();
+      if (shouldAnchorHour) {
+        requestAnimationFrame(runScroll);
+      }
     }
-
-    el.style.scrollBehavior = prevBehavior;
-  };
-
-  runScroll();
-  if (shouldAnchorHour) {
-    requestAnimationFrame(runScroll);
-  }
-}
-
-
 
     function renderSchedule({ preserveScroll = false } = {}) {
       const prevScroller = document.getElementById("timeGridScrollPane");
@@ -1584,7 +1578,6 @@
         const totalHours = endHour - startHour;
         const hours = Array.from({ length: totalHours }, (_, i) => startHour + i);
 
-        // Keep hourH anchored around 8am-8pm (Compress) or 8am-5pm (Full) regardless of Routine drawer
         const baseViewportPx = Math.max(320, window.innerHeight - 315);
         const hourH = isCompressed
           ? Math.max(26, Math.floor(baseViewportPx / 12))
@@ -1593,45 +1586,49 @@
         const gridH = totalHours * hourH;
 
         calendarBody = `
-          <div id="timeGridScrollPane" class="smooth-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-auto flex-1 ${panelHeightClass} transition-[max-height] duration-200">
-            <div class="min-w-[820px]">
-              <div id="timeGridStickyHeader" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
-                <div class="text-[10px] font-bold uppercase text-slate-400 self-end pb-0.5">Time</div>
-                ${days.map((d) => {
-                  const isToday = dateKey(d) === todayKey;
-                  return `
-                    <div class="px-0.5 min-w-0">
-                      <div class="flex items-center gap-1 flex-nowrap min-w-0">
-                        <span class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
-                        ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col flex-1 ${panelHeightClass} overflow-hidden transition-[max-height] duration-200">
+            <div class="overflow-x-auto shrink-0">
+              <div class="min-w-[820px]">
+                <div id="timeGridStickyHeader" class="bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
+                  <div class="text-[10px] font-bold uppercase text-slate-400 self-end pb-0.5">Time</div>
+                  ${days.map((d) => {
+                    const isToday = dateKey(d) === todayKey;
+                    return `
+                      <div class="px-0.5 min-w-0">
+                        <div class="flex items-center gap-1 flex-nowrap min-w-0">
+                          <span class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
+                          ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
+                        </div>
+                        ${renderOfficeTogglePair(d)}
                       </div>
-                      ${renderOfficeTogglePair(d)}
-                    </div>
-                  `;
-                }).join("")}
-              </div>
+                    `;
+                  }).join("")}
+                </div>
 
-              <div class="border-b border-slate-200 bg-slate-50/70 px-3 py-1 grid gap-2 items-start" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
-                <div class="text-[10px] font-bold uppercase text-slate-400 pt-1">All Day</div>
-                ${days.map((d) => {
-                  const allDayEvs = getEventsForDay(d).filter((e) => e.allDay);
-                  return `
-                    <div class="flex flex-col gap-1 min-h-[22px] px-0.5">
-                      ${allDayEvs.map((ev) => {
-                        const m = memberObj(ev.memberId);
-                        return `
-                          <div class="rounded-lg border px-2 py-0.5 text-[11px] font-bold flex items-start justify-between gap-1 ${m.card}">
-                            <span class="whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
-                            <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${m.badgeBg}">${m.badge}</span>
-                          </div>
-                        `;
-                      }).join("")}
-                    </div>
-                  `;
-                }).join("")}
+                <div class="border-b border-slate-200 bg-slate-50/70 px-3 py-1 grid gap-2 items-start" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
+                  <div class="text-[10px] font-bold uppercase text-slate-400 pt-1">All Day</div>
+                  ${days.map((d) => {
+                    const allDayEvs = getEventsForDay(d).filter((e) => e.allDay);
+                    return `
+                      <div class="flex flex-col gap-1 min-h-[22px] px-0.5">
+                        ${allDayEvs.map((ev) => {
+                          const m = memberObj(ev.memberId);
+                          return `
+                            <div class="rounded-lg border px-2 py-0.5 text-[11px] font-bold flex items-start justify-between gap-1 ${m.card}">
+                              <span class="whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
+                              <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${m.badgeBg}">${m.badge}</span>
+                            </div>
+                          `;
+                        }).join("")}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
               </div>
+            </div>
 
-              <div class="px-3 py-1 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
+            <div id="timeGridScrollPane" class="smooth-scroll overflow-auto flex-1 min-h-0">
+              <div class="min-w-[820px] px-3 py-1 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="relative" style="height:${gridH}px">
                   ${hours.map((h) => {
                     const top = h * hourH;
@@ -1677,6 +1674,64 @@
           </div>
         `;
       }
+
+      const routineLabel =
+        state.routineMode === "morning"
+          ? "Routine: Morning"
+          : state.routineMode === "afternoon"
+            ? "Routine: Afternoon"
+            : "Routine: Off";
+
+      const scaleToggleBtn = viewMode === "grid"
+        ? `
+          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (8am-8pm framed, scrollable) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
+            isCompressed ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+          }">
+            ${isCompressed ? "Compress" : "Full"}
+          </button>
+        `
+        : "";
+
+      const weekendToggleBtn = `
+        <button onclick="toggleWeekend()" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
+          state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+        }">
+          ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
+        </button>
+      `;
+
+      const bottomToolbar = `
+        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
+              <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
+              <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
+            </div>
+            ${scaleToggleBtn}
+            ${weekendToggleBtn}
+          </div>
+
+          <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
+            routineOpen ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+          }">
+            <span>${routineLabel}</span>
+          </button>
+        </div>
+      `;
+
+      const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
+
+      document.getElementById("mainContent").innerHTML =
+        renderFilterAndNavBar() +
+        calendarBody +
+        drawerHtml +
+        bottomToolbar;
+
+      if (viewMode === "grid") {
+        applyGridScrollPosition(computedHourH, savedScrollTop, preserveScroll);
+      }
+    }
+
 
       const routineLabel =
         state.routineMode === "morning"
