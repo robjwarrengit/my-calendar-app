@@ -188,3 +188,8 @@ function jsonResponse(body, status = 200, extraHeaders = {}) {
     }
   });
 }
+
+const url = new URL(request.url);
+if (url.pathname === "/api/family-state") {
+  return await handleFamilyStateRequest(request, env);
+}
