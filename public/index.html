@@ -122,7 +122,7 @@
         <button id="navSettings" onclick="setActiveSection('settings')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
           <span class="text-xs font-semibold text-center leading-tight">Settings &amp; Sync</span>
         </button>
@@ -317,7 +317,7 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v18";
+    const STORAGE_KEY = "my_family_calendar_state_v19";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -688,7 +688,7 @@
         sharedSyncStatus = `Shared ${t}`;
         updateSyncMetaText();
         if (didChange && !isTypingInField()) {
-          render();
+          render({ preserveScroll: true });
         }
       } catch (_) {
         sharedSyncStatus = "Local cache";
@@ -713,7 +713,7 @@
       state.titleIcon = clean;
       saveState({ titleIcon: state.titleIcon });
       syncHeaderStyle();
-      render();
+      render({ preserveScroll: true });
     }
 
     function setBannerColor(colorKey) {
@@ -721,7 +721,7 @@
       state.bannerColor = colorKey;
       saveState({ bannerColor: state.bannerColor });
       syncHeaderStyle();
-      render();
+      render({ preserveScroll: true });
     }
 
     function setMemberColor(memberId, colorKey) {
@@ -732,7 +732,7 @@
         [memberId]: colorKey
       };
       saveState({ memberColors: state.memberColors });
-      render();
+      render({ preserveScroll: true });
     }
 
     function buildSampleEvents() {
@@ -815,7 +815,7 @@
         lastErrorMessage = err?.message || "Failed to load live feeds";
         setSyncText("Sample data");
       }
-      render();
+      render({ preserveScroll: true });
     }
 
     async function manualSyncAll() {
@@ -846,7 +846,7 @@
     function handleTick() {
       updateClock();
       if (ensureDailyRoutineReset()) {
-        render();
+        render({ preserveScroll: true });
       }
     }
 
@@ -986,7 +986,7 @@
           [key]: { [person]: nextPersonVal }
         }
       });
-      render();
+      render({ preserveScroll: true });
     }
 
     function renderOfficeTogglePair(dayDate) {
@@ -1098,7 +1098,7 @@
           editingRoutineTarget = state.routineMode === "afternoon" ? "afternoon" : "morning";
         }
       }
-      render();
+      render({ preserveScroll: true });
     }
 
     function triggerRewardCelebration(period, child) {
@@ -1115,7 +1115,7 @@
       rewardTimerId = setTimeout(() => {
         rewardCelebration = null;
         rewardTimerId = null;
-        render();
+        render({ preserveScroll: true });
       }, 1450);
     }
 
@@ -1137,7 +1137,7 @@
       }
 
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function toggleTaskDaily(period, id) {
@@ -1146,7 +1146,7 @@
       if (!row) return;
       row.days = isDailyTask(row) ? [] : [...ALL_DAY_KEYS];
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function toggleTaskDay(period, id, dayKeyStr) {
@@ -1161,7 +1161,7 @@
       }
       row.days = ALL_DAY_KEYS.filter((k) => cur.has(k));
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function updateRoutineLabel(period, id, value) {
@@ -1178,7 +1178,7 @@
       if (!row) return;
       row.icon = value.trim() || "⭐";
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function addRoutineTask(e, period) {
@@ -1200,7 +1200,7 @@
         seb: false
       });
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function removeRoutineTask(period, id) {
@@ -1208,7 +1208,7 @@
       if (list.length <= 1) return;
       setRoutineListByPeriod(period, list.filter((r) => r.id !== id));
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function resetRoutineChecks(period) {
@@ -1219,7 +1219,7 @@
         rewardCelebration = null;
       }
       saveState(getRoutineSharedPatch());
-      render();
+      render({ preserveScroll: true });
     }
 
     function setViewMode(mode) {
@@ -1259,7 +1259,7 @@
         state.selectedMembers.push(id);
       }
       saveState();
-      render();
+      render({ preserveScroll: true });
     }
 
     function syncBadges() {
@@ -1470,22 +1470,34 @@
       `;
     }
 
-    function applyGridScrollPosition(hourH) {
-      if (viewMode !== "grid" || pendingGridScrollHour === null) {
-        return;
-      }
-      const targetHour = pendingGridScrollHour;
-      pendingGridScrollHour = null;
+    function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
+      if (viewMode !== "grid") return;
       const scroller = document.getElementById("timeGridScrollPane");
-      if (scroller) {
-        const prevBehavior = scroller.style.scrollBehavior;
-        scroller.style.scrollBehavior = "auto";
-        scroller.scrollTop = Math.max(0, targetHour * hourH);
-        scroller.style.scrollBehavior = prevBehavior;
+      if (!scroller) return;
+
+      const prevBehavior = scroller.style.scrollBehavior;
+      scroller.style.scrollBehavior = "auto";
+
+      if (pendingGridScrollHour !== null) {
+        const targetHour = pendingGridScrollHour;
+        pendingGridScrollHour = null;
+        const stickyHdr = document.getElementById("timeGridStickyHeader");
+        const stickyOffset = stickyHdr ? Math.max(0, stickyHdr.offsetHeight - 24) : 0;
+        const desired = Math.max(0, targetHour * hourH - stickyOffset);
+        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        scroller.scrollTop = Math.min(desired, maxScroll);
+      } else if (preserveScroll && typeof savedScrollTop === "number") {
+        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+        scroller.scrollTop = Math.min(savedScrollTop, maxScroll);
       }
+
+      scroller.style.scrollBehavior = prevBehavior;
     }
 
-    function renderSchedule() {
+    function renderSchedule({ preserveScroll = false } = {}) {
+      const prevScroller = document.getElementById("timeGridScrollPane");
+      const savedScrollTop = prevScroller ? prevScroller.scrollTop : 0;
+
       const days = getVisibleDays();
       const todayKey = dateKey(new Date());
       const colCount = days.length;
@@ -1544,17 +1556,18 @@
         const totalHours = endHour - startHour;
         const hours = Array.from({ length: totalHours }, (_, i) => startHour + i);
 
-        const availablePanePx = Math.max(240, window.innerHeight - (routineOpen ? 580 : 315));
+        // Keep hourH anchored around 8am-8pm (Compress) or 8am-5pm (Full) regardless of Routine drawer
+        const baseViewportPx = Math.max(320, window.innerHeight - 315);
         const hourH = isCompressed
-          ? Math.max(22, Math.floor(availablePanePx / 12))
-          : Math.max(48, Math.floor(availablePanePx / 9));
+          ? Math.max(26, Math.floor(baseViewportPx / 12))
+          : Math.max(48, Math.floor(baseViewportPx / 9));
         computedHourH = hourH;
         const gridH = totalHours * hourH;
 
         calendarBody = `
           <div id="timeGridScrollPane" class="smooth-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-auto flex-1 ${panelHeightClass} transition-[max-height] duration-200">
             <div class="min-w-[820px]">
-              <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
+              <div id="timeGridStickyHeader" class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="text-[10px] font-bold uppercase text-slate-400 self-end pb-0.5">Time</div>
                 ${days.map((d) => {
                   const isToday = dateKey(d) === todayKey;
@@ -1690,7 +1703,7 @@
         bottomToolbar;
 
       if (viewMode === "grid") {
-        applyGridScrollPosition(computedHourH);
+        applyGridScrollPosition(computedHourH, savedScrollTop, preserveScroll);
       }
     }
 
@@ -1729,7 +1742,7 @@
       if (!v) return;
       state.shoppingList.unshift({ id: `s-${Date.now()}`, text: v, done: false });
       saveState({ shoppingList: state.shoppingList });
-      render();
+      render({ preserveScroll: true });
     }
 
     function toggleShoppingItem(id) {
@@ -1737,19 +1750,19 @@
       if (!it) return;
       it.done = !it.done;
       saveState({ shoppingList: state.shoppingList });
-      render();
+      render({ preserveScroll: true });
     }
 
     function delShoppingItem(id) {
       state.shoppingList = state.shoppingList.filter((t) => t.id !== id);
       saveState({ shoppingList: state.shoppingList });
-      render();
+      render({ preserveScroll: true });
     }
 
     function clearCheckedShopping() {
       state.shoppingList = state.shoppingList.filter((t) => !t.done);
       saveState({ shoppingList: state.shoppingList });
-      render();
+      render({ preserveScroll: true });
     }
 
     function renderTodo() {
@@ -1781,7 +1794,7 @@
       if (!v) return;
       state.todos.unshift({ id: String(Date.now()), text: v, done: false });
       saveState({ todos: state.todos });
-      render();
+      render({ preserveScroll: true });
     }
 
     function toggleTodo(id) {
@@ -1789,13 +1802,13 @@
       if (!it) return;
       it.done = !it.done;
       saveState({ todos: state.todos });
-      render();
+      render({ preserveScroll: true });
     }
 
     function delTodo(id) {
       state.todos = state.todos.filter((t) => t.id !== id);
       saveState({ todos: state.todos });
-      render();
+      render({ preserveScroll: true });
     }
 
     function renderPlans() {
@@ -1829,13 +1842,13 @@
       if (!title) return;
       state.plans.unshift({ id: String(Date.now()), title, notes });
       saveState({ plans: state.plans });
-      render();
+      render({ preserveScroll: true });
     }
 
     function delPlan(id) {
       state.plans = state.plans.filter((p) => p.id !== id);
       saveState({ plans: state.plans });
-      render();
+      render({ preserveScroll: true });
     }
 
     function renderSettings() {
@@ -1963,12 +1976,12 @@
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    function render() {
+    function render({ preserveScroll = false } = {}) {
       ensureDailyRoutineReset();
       updateClock();
       syncHeaderStyle();
       syncBadges();
-      if (activeSection === "schedule") renderSchedule();
+      if (activeSection === "schedule") renderSchedule({ preserveScroll });
       else if (activeSection === "routines") renderDedicatedRoutines();
       else if (activeSection === "shopping") renderShopping();
       else if (activeSection === "todo") renderTodo();
@@ -1986,7 +1999,7 @@
     });
     window.addEventListener("resize", () => {
       if (activeSection === "schedule" && viewMode === "grid") {
-        renderSchedule();
+        renderSchedule({ preserveScroll: true });
       }
     });
     render();
