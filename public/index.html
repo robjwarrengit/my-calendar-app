@@ -307,7 +307,7 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v15";
+    const STORAGE_KEY = "my_family_calendar_state_v16";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
@@ -319,6 +319,7 @@
     let editingRoutineTarget = "morning"; // "morning" | "afternoon"
     let rewardCelebration = null; // { period: "morning"|"afternoon", childId: "hamish"|"seb", childName: "Hamish"|"Seb", key: number }
     let rewardTimerId = null;
+    let pendingCompressScrollHour = 8;
     let liveEvents = [];
     let feedStatuses = [];
     let usingFallback = true;
@@ -660,59 +661,51 @@
       return days;
     }
 
-function getAllDayBounds(ev) {
-  const sDate = new Date(ev.start);
-  const eDate = new Date(ev.end || ev.start);
+    function getAllDayBounds(ev) {
+      const sDate = new Date(ev.start);
+      const eDate = new Date(ev.end || ev.start);
 
-  // All-day values are often represented in UTC (e.g. T00:00:00.000Z to T23:59:59.999Z).
-  // Read UTC Y/M/D so local timezone offsets don't push the end day forward.
-  const startLocal = new Date(sDate.getUTCFullYear(), sDate.getUTCMonth(), sDate.getUTCDate(), 0, 0, 0, 0);
-  let endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate(), 23, 59, 59, 999);
+      const startLocal = new Date(sDate.getUTCFullYear(), sDate.getUTCMonth(), sDate.getUTCDate(), 0, 0, 0, 0);
+      let endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate(), 23, 59, 59, 999);
 
-  // If an all-day end timestamp is an exclusive midnight (00:00:00.000) after start, step back 1 day.
-  if (
-    eDate.getUTCHours() === 0 &&
-    eDate.getUTCMinutes() === 0 &&
-    eDate.getUTCSeconds() === 0 &&
-    eDate.getUTCMilliseconds() === 0 &&
-    endLocal > startLocal
-  ) {
-    endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate() - 1, 23, 59, 59, 999);
-  }
-
-  if (endLocal < startLocal) {
-    endLocal = new Date(startLocal.getFullYear(), startLocal.getMonth(), startLocal.getDate(), 23, 59, 59, 999);
-  }
-
-  return { startLocal, endLocal };
-}
-
-
-
-
-    
-   function getEventsForDay(dayDate) {
-  const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
-  const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
-
-  return liveEvents
-    .filter((ev) => {
-      if (!state.selectedMembers.includes(ev.memberId)) return false;
-      if (ev.allDay) {
-        const { startLocal, endLocal } = getAllDayBounds(ev);
-        return startLocal <= dayEnd && endLocal >= dayStart;
+      if (
+        eDate.getUTCHours() === 0 &&
+        eDate.getUTCMinutes() === 0 &&
+        eDate.getUTCSeconds() === 0 &&
+        eDate.getUTCMilliseconds() === 0 &&
+        endLocal > startLocal
+      ) {
+        endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate() - 1, 23, 59, 59, 999);
       }
-      const s = new Date(ev.start);
-      const e = new Date(ev.end || ev.start);
-      return s <= dayEnd && e >= dayStart;
-    })
-    .sort((a, b) => {
-      if (a.allDay && !b.allDay) return -1;
-      if (!a.allDay && b.allDay) return 1;
-      return new Date(a.start) - new Date(b.start);
-    });
-}
 
+      if (endLocal < startLocal) {
+        endLocal = new Date(startLocal.getFullYear(), startLocal.getMonth(), startLocal.getDate(), 23, 59, 59, 999);
+      }
+
+      return { startLocal, endLocal };
+    }
+
+    function getEventsForDay(dayDate) {
+      const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
+      const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
+
+      return liveEvents
+        .filter((ev) => {
+          if (!state.selectedMembers.includes(ev.memberId)) return false;
+          if (ev.allDay) {
+            const { startLocal, endLocal } = getAllDayBounds(ev);
+            return startLocal <= dayEnd && endLocal >= dayStart;
+          }
+          const s = new Date(ev.start);
+          const e = new Date(ev.end || ev.start);
+          return s <= dayEnd && e >= dayStart;
+        })
+        .sort((a, b) => {
+          if (a.allDay && !b.allDay) return -1;
+          if (!a.allDay && b.allDay) return 1;
+          return new Date(a.start) - new Date(b.start);
+        });
+    }
 
     function layoutTimedEvents(timedEvents) {
       const items = timedEvents.map((ev) => {
@@ -813,29 +806,36 @@ function getAllDayBounds(ev) {
 
     function shiftWindow(direction) {
       state.startOffsetDays += direction * stepDays;
+      pendingCompressScrollHour = 8;
       saveState();
       render();
     }
 
     function goToday() {
       state.startOffsetDays = 0;
+      pendingCompressScrollHour = 8;
       saveState();
       render();
     }
 
     function setStep(days) {
       stepDays = days;
+      pendingCompressScrollHour = 8;
       render();
     }
 
     function toggleWeekend() {
       state.showWeekend = !state.showWeekend;
+      pendingCompressScrollHour = 8;
       saveState();
       render();
     }
 
     function toggleGridScaleMode() {
       gridScaleMode = gridScaleMode === "compress" ? "full" : "compress";
+      if (gridScaleMode === "compress") {
+        pendingCompressScrollHour = 8;
+      }
       render();
     }
 
@@ -846,6 +846,7 @@ function getAllDayBounds(ev) {
       if (state.routineMode === "off") {
         editingRoutine = false;
       }
+      pendingCompressScrollHour = 8;
       saveState();
       render();
     }
@@ -1002,11 +1003,15 @@ function getAllDayBounds(ev) {
 
     function setViewMode(mode) {
       viewMode = mode;
+      pendingCompressScrollHour = 8;
       render();
     }
 
     function setActiveSection(sec) {
       activeSection = sec;
+      if (sec === "schedule") {
+        pendingCompressScrollHour = 8;
+      }
       const map = {
         schedule: "navSchedule",
         routines: "navRoutines",
@@ -1239,6 +1244,20 @@ function getAllDayBounds(ev) {
       `;
     }
 
+    function applyGridScrollPosition(hourH) {
+      if (viewMode !== "grid" || gridScaleMode !== "compress" || pendingCompressScrollHour === null) {
+        return;
+      }
+      const targetHour = pendingCompressScrollHour;
+      pendingCompressScrollHour = null;
+      requestAnimationFrame(() => {
+        const scroller = document.getElementById("timeGridScrollPane");
+        if (scroller) {
+          scroller.scrollTop = Math.max(0, targetHour * hourH);
+        }
+      });
+    }
+
     function renderSchedule() {
       const days = getVisibleDays();
       const todayKey = dateKey(new Date());
@@ -1292,18 +1311,18 @@ function getAllDayBounds(ev) {
           </div>
         `;
       } else {
-        const startHour = 8;
-        const endHour = 20;
-        const totalHours = endHour - startHour; // 12 hours (8am - 8pm)
+        const startHour = 0;
+        const endHour = 24;
+        const totalHours = endHour - startHour; // 24 hours (12am - 11pm), scrollable beyond 8am - 8pm
+        const defaultWindowHours = 12; // 8am - 8pm default compressed frame
         const hours = Array.from({ length: totalHours + 1 }, (_, i) => startHour + i);
 
-        // In compress mode, fit the 12 hours into the available calendar pane height; in full mode, expand to 62px/hr
         const availablePanePx = Math.max(240, window.innerHeight - (routineOpen ? 580 : 315));
-        const hourH = isCompressed ? Math.max(20, Math.floor(availablePanePx / totalHours)) : 62;
+        const hourH = isCompressed ? Math.max(20, Math.floor(availablePanePx / defaultWindowHours)) : 62;
         const gridH = totalHours * hourH;
 
         calendarBody = `
-          <div class="smooth-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs ${isCompressed ? "overflow-x-auto overflow-y-hidden" : "overflow-auto"} flex-1 ${panelHeightClass} transition-[max-height] duration-200">
+          <div id="timeGridScrollPane" class="smooth-scroll bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-auto flex-1 ${panelHeightClass} transition-[max-height] duration-200">
             <div class="min-w-[820px]">
               <!-- Sticky Day + Office/WFH Header Row inside scroll pane -->
               <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
@@ -1343,7 +1362,7 @@ function getAllDayBounds(ev) {
                 }).join("")}
               </div>
 
-              <!-- Timed Hourly Grid (8 AM – 8 PM) -->
+              <!-- Timed Hourly Grid (12 AM – 11 PM, scrollable; 8 AM – 8 PM framed by default in Compress mode) -->
               <div class="px-3 py-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
                 <div class="relative" style="height:${gridH}px">
                   ${hours.map((h) => {
@@ -1389,6 +1408,8 @@ function getAllDayBounds(ev) {
             </div>
           </div>
         `;
+
+        applyGridScrollPosition(hourH);
       }
 
       const routineLabel =
@@ -1400,7 +1421,7 @@ function getAllDayBounds(ev) {
 
       const scaleToggleBtn = viewMode === "grid"
         ? `
-          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (fits screen) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
+          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (8am-8pm framed, scrollable) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
             isCompressed ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
           }">
             ${isCompressed ? "Compress" : "Full"}
