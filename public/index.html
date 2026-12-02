@@ -321,13 +321,13 @@
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
-    let activeSection = "schedule"; // "schedule" | "routines" | "shopping" | "todo" | "plans" | "settings"
-    let viewMode = "grid"; // "grid" | "list"
-    let gridScaleMode = "compress"; // "compress" | "full"
-    let stepDays = 7; // 7 (week-by-week) or 1
+    let activeSection = "schedule";
+    let viewMode = "grid";
+    let gridScaleMode = "compress";
+    let stepDays = 7;
     let editingRoutine = false;
-    let editingRoutineTarget = "morning"; // "morning" | "afternoon"
-    let rewardCelebration = null; // { period: "morning"|"afternoon", childId: "hamish"|"seb", childName: "Hamish"|"Seb", key: number }
+    let editingRoutineTarget = "morning";
+    let rewardCelebration = null;
     let rewardTimerId = null;
     let pendingGridScrollHour = 8;
     let liveEvents = [];
@@ -438,7 +438,7 @@
       const baseDefaults = {
         startOffsetDays: defaultMondayOffset,
         showWeekend: false,
-        routineMode: "off", // "off" | "morning" | "afternoon"
+        routineMode: "off",
         lastRoutineDateKey: todayStr,
         titleIcon: "🐨",
         bannerColor: "white",
@@ -1470,7 +1470,7 @@
       `;
     }
 
-      function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
+    function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
       if (viewMode !== "grid") return;
       const scroller = document.getElementById("timeGridScrollPane");
       if (!scroller) return;
@@ -1725,122 +1725,6 @@
       const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
 
       mainEl.innerHTML =
-        renderFilterAndNavBar() +
-        calendarBody +
-        drawerHtml +
-        bottomToolbar;
-
-      if (viewMode === "grid") {
-        applyGridScrollPosition(computedHourH, savedScrollTop, preserveScroll);
-      }
-    }
-
-
-      const routineLabel =
-        state.routineMode === "morning"
-          ? "Routine: Morning"
-          : state.routineMode === "afternoon"
-            ? "Routine: Afternoon"
-            : "Routine: Off";
-
-      const scaleToggleBtn = viewMode === "grid"
-        ? `
-          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (8am-8pm framed, scrollable) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-            isCompressed ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            ${isCompressed ? "Compress" : "Full"}
-          </button>
-        `
-        : "";
-
-      const weekendToggleBtn = `
-        <button onclick="toggleWeekend()" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-          state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-        }">
-          ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
-        </button>
-      `;
-
-      const bottomToolbar = `
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-              <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
-              <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
-            </div>
-            ${scaleToggleBtn}
-            ${weekendToggleBtn}
-          </div>
-
-          <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
-            routineOpen ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            <span>${routineLabel}</span>
-          </button>
-        </div>
-      `;
-
-      const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
-
-      document.getElementById("mainContent").innerHTML =
-        renderFilterAndNavBar() +
-        calendarBody +
-        drawerHtml +
-        bottomToolbar;
-
-      if (viewMode === "grid") {
-        applyGridScrollPosition(computedHourH, savedScrollTop, preserveScroll);
-      }
-    }
-
-
-      const routineLabel =
-        state.routineMode === "morning"
-          ? "Routine: Morning"
-          : state.routineMode === "afternoon"
-            ? "Routine: Afternoon"
-            : "Routine: Off";
-
-      const scaleToggleBtn = viewMode === "grid"
-        ? `
-          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (8am-8pm framed, scrollable) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-            isCompressed ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            ${isCompressed ? "Compress" : "Full"}
-          </button>
-        `
-        : "";
-
-      const weekendToggleBtn = `
-        <button onclick="toggleWeekend()" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-          state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-        }">
-          ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
-        </button>
-      `;
-
-      const bottomToolbar = `
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-              <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
-              <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
-            </div>
-            ${scaleToggleBtn}
-            ${weekendToggleBtn}
-          </div>
-
-          <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
-            routineOpen ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            <span>${routineLabel}</span>
-          </button>
-        </div>
-      `;
-
-      const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
-
-      document.getElementById("mainContent").innerHTML =
         renderFilterAndNavBar() +
         calendarBody +
         drawerHtml +
