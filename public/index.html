@@ -1470,29 +1470,32 @@
       `;
     }
 
-    function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
-      if (viewMode !== "grid") return;
-      const scroller = document.getElementById("timeGridScrollPane");
-      if (!scroller) return;
+  function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
+  if (viewMode !== "grid") return;
+  const scroller = document.getElementById("timeGridScrollPane");
+  if (!scroller) return;
 
-      const prevBehavior = scroller.style.scrollBehavior;
-      scroller.style.scrollBehavior = "auto";
+  const prevBehavior = scroller.style.scrollBehavior;
+  scroller.style.scrollBehavior = "auto";
 
-      if (pendingGridScrollHour !== null) {
-        const targetHour = pendingGridScrollHour;
-        pendingGridScrollHour = null;
-        const stickyHdr = document.getElementById("timeGridStickyHeader");
-        const stickyOffset = stickyHdr ? Math.max(0, stickyHdr.offsetHeight - 24) : 0;
-        const desired = Math.max(0, targetHour * hourH - stickyOffset);
-        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-        scroller.scrollTop = Math.min(desired, maxScroll);
-      } else if (preserveScroll && typeof savedScrollTop === "number") {
-        const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-        scroller.scrollTop = Math.min(savedScrollTop, maxScroll);
-      }
+  if (pendingGridScrollHour !== null) {
+    const targetHour = pendingGridScrollHour;
+    pendingGridScrollHour = null;
 
-      scroller.style.scrollBehavior = prevBehavior;
-    }
+    const stickyHdr = document.getElementById("timeGridStickyHeader");
+    const headerOffset = stickyHdr ? stickyHdr.offsetHeight : 0;
+    // Align 8am cleanly below the sticky header & all-day strip
+    const desired = Math.max(0, targetHour * hourH + headerOffset - 24);
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    scroller.scrollTop = Math.min(desired, maxScroll);
+  } else if (preserveScroll && typeof savedScrollTop === "number") {
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    scroller.scrollTop = Math.min(savedScrollTop, maxScroll);
+  }
+
+  scroller.style.scrollBehavior = prevBehavior;
+}
+
 
     function renderSchedule({ preserveScroll = false } = {}) {
       const prevScroller = document.getElementById("timeGridScrollPane");
