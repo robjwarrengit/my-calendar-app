@@ -37,15 +37,32 @@
     <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
       <!-- Top-Left Stylised Pastel Cartoon Wave Logo + Title + Optional Emoji -->
       <div class="flex items-center gap-2.5">
-        <svg class="w-10 h-10 shrink-0 select-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Soft pastel aqua wave body -->
-          <path d="M12 49C10 34 16 19 29 19C35 19 38 24 35 29C32 33 34 40 42 41C48 42 52 45 50 49C48 53 38 54 27 54C18 54 13 52 12 49Z" fill="#BCE8EB" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Puffy white foam crest -->
-          <path d="M16 26C20 14 34 10 45 16C50 19 49 24 44 25C48 27 53 31 50 36C47 40 41 37 39 33C37 37 31 37 30 32C27 34 23 32 23 28C20 29 17 28 16 26Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <!-- Playful little water droplets -->
-          <circle cx="54" cy="21" r="2.2" fill="#BCE8EB" stroke="#1E293B" stroke-width="2"/>
-          <circle cx="50" cy="12" r="1.6" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+        
+        
+        <svg class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 select-none" viewBox="8 8 50 47" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="hybridBodyGrad" x1="12" y1="20" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7DD3FC"/>
+              <stop offset="55%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#0284C7"/>
+            </linearGradient>
+            <linearGradient id="hybridFoamGrad" x1="18" y1="12" x2="48" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#E0F2FE"/>
+            </linearGradient>
+          </defs>
+          <!-- Filled curling wave body -->
+          <path d="M10 47C10 29 22 15 38 15C47 15 53 20 53 27C53 32 49 35 45 35C41 35 39 32 40 29C41 26 44 26 45 28C43 24 38 23 34 25C28 28 27 36 33 40C39 44 48 43 55 39C53 47 44 53 31 53C18 53 10 51 10 47Z" fill="url(#hybridBodyGrad)"/>
+          <!-- Puffy rounded foam crest hugging the top lip -->
+          <path d="M18 24C22 16 32 12 42 14C48 15 53 19 53 25C53 29 50 32 46 31C44 34 39 34 38 30C35 32 31 30 31 27C28 28 25 26 25 23C22 25 19 25 18 24Z" fill="url(#hybridFoamGrad)"/>
+          <!-- Playful water droplets -->
+          <circle cx="55" cy="18" r="2.3" fill="#38BDF8"/>
+          <circle cx="50" cy="10.5" r="1.6" fill="#7DD3FC"/>
         </svg>
+
+
+
+        
         <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">The Warren Family</h1>
         <span id="headerTitleIcon" class="text-2xl sm:text-3xl leading-none select-none" aria-hidden="true">🐨</span>
       </div>
