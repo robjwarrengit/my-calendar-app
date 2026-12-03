@@ -38,6 +38,7 @@ function mergeOfficeFlags(base = {}, patch = {}) {
 }
 
 function applySharedPatch(current = {}, body = {}) {
+  const hasTitleIcon = typeof body.titleIcon === "string";
   return {
     officeFlags: mergeOfficeFlags(current.officeFlags, body.officeFlags),
     morningRoutine: Array.isArray(body.morningRoutine) ? body.morningRoutine : (current.morningRoutine || null),
@@ -48,9 +49,9 @@ function applySharedPatch(current = {}, body = {}) {
     todos: Array.isArray(body.todos) ? body.todos : (current.todos || null),
     shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : (current.shoppingList || null),
     plans: Array.isArray(body.plans) ? body.plans : (current.plans || null),
-    titleIcon: typeof body.titleIcon === "string" && body.titleIcon.trim()
+    titleIcon: hasTitleIcon
       ? body.titleIcon.trim()
-      : (current.titleIcon || null),
+      : (typeof current.titleIcon === "string" ? current.titleIcon : null),
     bannerColor: typeof body.bannerColor === "string" && body.bannerColor.trim()
       ? body.bannerColor.trim()
       : (current.bannerColor || null),
@@ -87,6 +88,70 @@ export async function handleFamilyStateRequest(request, env) {
   }
 
   return jsonResponse({ error: "Method not allowed" }, 405);
+}
+
+function mapWmoWeather(code, isDay = 1, windKmh = 0) {
+  const c = Number(code);
+  const breezy = Number(windKmh) >= 24;
+
+  if (c === 0) {
+    return {
+      icon: isDay ? "☀️" : "🌙",
+      condition: breezy ? "Clear & Breezy" : (isDay ? "Sunny" : "Clear Sky")
+    };
+  }
+  if (c === 1 || c === 2) {
+    return {
+      icon: isDay ? "⛅" : "☁️",
+      condition: breezy ? "Partly Cloudy & Breezy" : "Partly Cloudy"
+    };
+  }
+  if (c === 3) {
+    return { icon: "☁️", condition: "Overcast" };
+  }
+  if (c === 45 || c === 48) {
+    return { icon: "🌫️", condition: "Foggy" };
+  }
+  if ([51, 53, 55, 56, 57].includes(c)) {
+    return { icon: "🌦️", condition: "Light Drizzle" };
+  }
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(c)) {
+    return { icon: "🌧️", condition: c >= 65 || c === 82 ? "Heavy Rain" : "Showers" };
+  }
+  if ([95, 96, 99].includes(c)) {
+    return { icon: "⛈️", condition: "Thunderstorms" };
+  }
+  return { icon: isDay ? "🌤️" : "🌙", condition: "Sydney" };
+}
+
+async function fetchSydneyWeatherPayload(forceRefresh = false) {
+  const apiUrl = "https://api.open-meteo.com/v1/forecast?latitude=-33.8688&longitude=151.2093&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=Australia%2FSydney";
+  const targetUrl = forceRefresh ? `${apiUrl}&_cb=${Date.now()}` : apiUrl;
+
+  const res = await fetch(targetUrl, {
+    cf: forceRefresh
+      ? { cacheTtl: 0, cacheEverything: false }
+      : { cacheTtl: 900, cacheEverything: true }
+  });
+
+  if (!res.ok) {
+    throw new Error(`Weather HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  const cur = data?.current || {};
+  const tempC = typeof cur.temperature_2m === "number" ? Math.round(cur.temperature_2m) : null;
+  const windKmh = typeof cur.wind_speed_10m === "number" ? Math.round(cur.wind_speed_10m) : 0;
+  const mapped = mapWmoWeather(cur.weather_code, cur.is_day ?? 1, windKmh);
+
+  return {
+    city: "Sydney",
+    tempC: tempC !== null ? tempC : 22,
+    condition: mapped.condition,
+    icon: mapped.icon,
+    windKmh,
+    updatedAt: Date.now()
+  };
 }
 
 function unfoldIcsLines(icsText) {
@@ -346,6 +411,26 @@ export default {
 
     if (url.pathname === "/api/family-state") {
       return await handleFamilyStateRequest(request, env);
+    }
+
+    if (url.pathname === "/api/weather") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "Method not allowed" }, 405);
+      }
+      try {
+        const forceRefresh = url.searchParams.get("refresh") === "1";
+        const weather = await fetchSydneyWeatherPayload(forceRefresh);
+        return jsonResponse(weather);
+      } catch (err) {
+        return jsonResponse({
+          city: "Sydney",
+          tempC: 22,
+          condition: "Sunny & Breezy",
+          icon: "☀️",
+          fallback: true,
+          error: err?.message || "Weather unavailable"
+        });
+      }
     }
 
     if (url.pathname === "/api/calendar/events") {
