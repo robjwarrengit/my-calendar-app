@@ -33,21 +33,30 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Sticky Top Dashboard Header -->
-  <header id="topHeaderBanner" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shrink-0 transition-colors">
+  <header id="topHeaderBanner" class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shrink-0 transition-colors">
     <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
-      <!-- Top-Left Calendar Title + Funny Icon/Emoji -->
+      <!-- Top-Left Stylised Pastel Cartoon Wave Logo + Title + Optional Emoji -->
       <div class="flex items-center gap-2.5">
+        <svg class="w-10 h-10 shrink-0 select-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Soft pastel aqua wave body -->
+          <path d="M12 49C10 34 16 19 29 19C35 19 38 24 35 29C32 33 34 40 42 41C48 42 52 45 50 49C48 53 38 54 27 54C18 54 13 52 12 49Z" fill="#BCE8EB" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Puffy white foam crest -->
+          <path d="M16 26C20 14 34 10 45 16C50 19 49 24 44 25C48 27 53 31 50 36C47 40 41 37 39 33C37 37 31 37 30 32C27 34 23 32 23 28C20 29 17 28 16 26Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Playful little water droplets -->
+          <circle cx="54" cy="21" r="2.2" fill="#BCE8EB" stroke="#1E293B" stroke-width="2"/>
+          <circle cx="50" cy="12" r="1.6" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+        </svg>
         <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">The Warren Family</h1>
         <span id="headerTitleIcon" class="text-2xl sm:text-3xl leading-none select-none" aria-hidden="true">🐨</span>
       </div>
 
-      <!-- Top-Right Weather (Left) + Time/Date (Far Top-Right) -->
+      <!-- Top-Right Live Sydney Weather + Time/Date -->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2.5 bg-amber-50/80 border border-amber-200/80 rounded-2xl px-3.5 py-2">
-          <span class="text-xl leading-none">☀️</span>
+        <div class="flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-slate-200/90 rounded-2xl px-3.5 py-2 shadow-2xs">
+          <span id="weatherIcon" class="text-xl leading-none">☀️</span>
           <div>
-            <div class="text-sm font-extrabold text-slate-900 leading-tight">22°C</div>
-            <div class="text-xs text-slate-500 leading-tight">Sunny &amp; Breezy</div>
+            <div id="weatherTemp" class="text-sm font-extrabold text-slate-900 leading-tight">22°C</div>
+            <div id="weatherCond" class="text-xs text-slate-500 leading-tight">Sydney</div>
           </div>
         </div>
 
@@ -152,7 +161,8 @@
         label: "Blue",
         swatch: "bg-blue-500",
         dot: "bg-blue-500",
-        headerBg: "bg-blue-50/95 border-blue-200",
+        gradientEndHex: "#DBEAFE",
+        borderColorHex: "#BFDBFE",
         pill: "bg-blue-50 border-blue-200 text-blue-900",
         card: "bg-blue-50 border-blue-200 text-blue-950",
         badgeBg: "bg-blue-600 text-white",
@@ -164,7 +174,8 @@
         label: "Green",
         swatch: "bg-emerald-500",
         dot: "bg-emerald-500",
-        headerBg: "bg-emerald-50/95 border-emerald-200",
+        gradientEndHex: "#D1FAE5",
+        borderColorHex: "#A7F3D0",
         pill: "bg-emerald-50 border-emerald-200 text-emerald-900",
         card: "bg-emerald-50 border-emerald-200 text-emerald-950",
         badgeBg: "bg-emerald-600 text-white",
@@ -176,7 +187,8 @@
         label: "Purple",
         swatch: "bg-violet-500",
         dot: "bg-violet-500",
-        headerBg: "bg-violet-50/95 border-violet-200",
+        gradientEndHex: "#EDE9FE",
+        borderColorHex: "#DDD6FE",
         pill: "bg-violet-50 border-violet-200 text-violet-900",
         card: "bg-violet-50 border-violet-200 text-violet-950",
         badgeBg: "bg-violet-600 text-white",
@@ -188,7 +200,8 @@
         label: "Red",
         swatch: "bg-rose-500",
         dot: "bg-rose-500",
-        headerBg: "bg-rose-50/95 border-rose-200",
+        gradientEndHex: "#FFE4E6",
+        borderColorHex: "#FECDD3",
         pill: "bg-rose-50 border-rose-200 text-rose-900",
         card: "bg-rose-50 border-rose-200 text-rose-950",
         badgeBg: "bg-rose-600 text-white",
@@ -200,7 +213,8 @@
         label: "Teal",
         swatch: "bg-teal-500",
         dot: "bg-teal-500",
-        headerBg: "bg-teal-50/95 border-teal-200",
+        gradientEndHex: "#CCFBF1",
+        borderColorHex: "#99F6E4",
         pill: "bg-teal-50 border-teal-200 text-teal-900",
         card: "bg-teal-50 border-teal-200 text-teal-950",
         badgeBg: "bg-teal-600 text-white",
@@ -212,7 +226,8 @@
         label: "Yellow",
         swatch: "bg-amber-400",
         dot: "bg-amber-400",
-        headerBg: "bg-amber-50/95 border-amber-200",
+        gradientEndHex: "#FEF3C7",
+        borderColorHex: "#FDE68A",
         pill: "bg-amber-50 border-amber-300 text-amber-950",
         card: "bg-amber-100/90 border-amber-300 text-amber-950",
         badgeBg: "bg-amber-400 text-amber-950",
@@ -224,7 +239,8 @@
         label: "Orange",
         swatch: "bg-orange-400",
         dot: "bg-orange-400",
-        headerBg: "bg-orange-50/95 border-orange-200",
+        gradientEndHex: "#FFEDD5",
+        borderColorHex: "#FED7AA",
         pill: "bg-orange-50 border-orange-300 text-orange-950",
         card: "bg-orange-100/90 border-orange-300 text-orange-950",
         badgeBg: "bg-orange-500 text-white",
@@ -236,7 +252,8 @@
         label: "Sky",
         swatch: "bg-sky-500",
         dot: "bg-sky-500",
-        headerBg: "bg-sky-50/95 border-sky-200",
+        gradientEndHex: "#E0F2FE",
+        borderColorHex: "#BAE6FD",
         pill: "bg-sky-50 border-sky-200 text-sky-900",
         card: "bg-sky-50 border-sky-200 text-sky-950",
         badgeBg: "bg-sky-600 text-white",
@@ -248,7 +265,8 @@
         label: "Indigo",
         swatch: "bg-indigo-500",
         dot: "bg-indigo-500",
-        headerBg: "bg-indigo-50/95 border-indigo-200",
+        gradientEndHex: "#E0E7FF",
+        borderColorHex: "#C7D2FE",
         pill: "bg-indigo-50 border-indigo-200 text-indigo-900",
         card: "bg-indigo-50 border-indigo-200 text-indigo-950",
         badgeBg: "bg-indigo-600 text-white",
@@ -260,7 +278,8 @@
         label: "Pink",
         swatch: "bg-pink-500",
         dot: "bg-pink-500",
-        headerBg: "bg-pink-50/95 border-pink-200",
+        gradientEndHex: "#FCE7F3",
+        borderColorHex: "#FBCFE8",
         pill: "bg-pink-50 border-pink-200 text-pink-900",
         card: "bg-pink-50 border-pink-200 text-pink-950",
         badgeBg: "bg-pink-600 text-white",
@@ -271,12 +290,19 @@
     };
 
     const BANNER_OPTIONS = [
-      { key: "white", label: "White", swatch: "bg-white border border-slate-300", classes: "bg-white/95 border-slate-200" },
+      {
+        key: "white",
+        label: "White",
+        swatch: "bg-white border border-slate-300",
+        endHex: "#FFFFFF",
+        borderHex: "#E2E8F0"
+      },
       ...Object.entries(COLOR_THEMES).map(([key, t]) => ({
         key,
         label: t.label,
         swatch: t.swatch,
-        classes: t.headerBg
+        endHex: t.gradientEndHex,
+        borderHex: t.borderColorHex
       }))
     ];
 
@@ -317,14 +343,13 @@
       { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v19";
+    const STORAGE_KEY = "my_family_calendar_state_v20";
     const FALLBACK_EVENTS = buildSampleEvents();
 
     let state = loadState();
     let activeSection = "schedule";
     let viewMode = "grid";
     let gridScaleMode = "compress";
-    let stepDays = 7;
     let editingRoutine = false;
     let editingRoutineTarget = "morning";
     let rewardCelebration = null;
@@ -337,6 +362,11 @@
     let sharedSyncStatus = "Local only";
     let pushInFlight = null;
     let queuedPatch = null;
+    let sydneyWeather = {
+      tempC: 22,
+      condition: "Sydney",
+      icon: "☀️"
+    };
 
     function dateKey(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -466,7 +496,7 @@
       };
 
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("my_family_calendar_state_v19");
         if (raw) {
           const p = JSON.parse(raw);
           const rawMorningSource = Array.isArray(p.morningRoutine) && p.morningRoutine.length
@@ -488,7 +518,7 @@
             showWeekend: Boolean(p.showWeekend),
             routineMode: normalizeRoutineMode(p.routineMode, p.showMorningRoutine),
             lastRoutineDateKey: todayStr,
-            titleIcon: typeof p.titleIcon === "string" && p.titleIcon.trim() ? p.titleIcon.trim() : "🐨",
+            titleIcon: typeof p.titleIcon === "string" ? p.titleIcon.trim() : "🐨",
             bannerColor: BANNER_OPTIONS.some((b) => b.key === p.bannerColor) ? p.bannerColor : "white",
             memberColors: {
               ...getDefaultColors(),
@@ -643,7 +673,7 @@
         changed = true;
       }
 
-      if (typeof remote.titleIcon === "string" && remote.titleIcon.trim() && remote.titleIcon.trim() !== state.titleIcon) {
+      if (typeof remote.titleIcon === "string" && remote.titleIcon.trim() !== state.titleIcon) {
         state.titleIcon = remote.titleIcon.trim();
         changed = true;
       }
@@ -696,20 +726,55 @@
       }
     }
 
+    function syncWeatherDisplay() {
+      const iconEl = document.getElementById("weatherIcon");
+      const tempEl = document.getElementById("weatherTemp");
+      const condEl = document.getElementById("weatherCond");
+      if (iconEl) iconEl.textContent = sydneyWeather.icon || "☀️";
+      if (tempEl) tempEl.textContent = `${sydneyWeather.tempC}°C`;
+      if (condEl) condEl.textContent = sydneyWeather.condition || "Sydney";
+    }
+
+    async function refreshSydneyWeather(forceRefresh = false) {
+      try {
+        const url = forceRefresh ? "/api/weather?refresh=1" : "/api/weather";
+        const res = await fetch(url, {
+          cache: "no-store",
+          redirect: "manual"
+        });
+        if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        if (typeof data.tempC === "number") {
+          sydneyWeather = {
+            tempC: Math.round(data.tempC),
+            condition: data.condition || "Sydney",
+            icon: data.icon || "☀️"
+          };
+          syncWeatherDisplay();
+        }
+      } catch (_) {}
+    }
+
     function syncHeaderStyle() {
       const iconEl = document.getElementById("headerTitleIcon");
-      if (iconEl) iconEl.textContent = state.titleIcon || "🐨";
+      if (iconEl) {
+        const clean = String(state.titleIcon || "").trim();
+        iconEl.textContent = clean;
+        iconEl.classList.toggle("hidden", clean.length === 0);
+      }
 
       const headerEl = document.getElementById("topHeaderBanner");
       if (headerEl) {
         const opt = BANNER_OPTIONS.find((b) => b.key === state.bannerColor) || BANNER_OPTIONS[0];
-        headerEl.className = `sticky top-0 z-30 backdrop-blur border-b px-4 py-3 shrink-0 transition-colors ${opt.classes}`;
+        headerEl.style.background = `linear-gradient(to right, #FFFFFF 0%, ${opt.endHex} 100%)`;
+        headerEl.style.borderBottomColor = opt.borderHex;
       }
     }
 
     function setTitleIcon(val) {
-      const clean = String(val || "").trim();
-      if (!clean) return;
+      const clean = String(val ?? "").trim();
       state.titleIcon = clean;
       saveState({ titleIcon: state.titleIcon });
       syncHeaderStyle();
@@ -821,7 +886,8 @@
     async function manualSyncAll() {
       await Promise.all([
         refreshEvents(true),
-        pullSharedState({ silent: false })
+        pullSharedState({ silent: false }),
+        refreshSydneyWeather(true)
       ]);
     }
 
@@ -1019,8 +1085,8 @@
       `;
     }
 
-    function shiftWindow(direction) {
-      state.startOffsetDays += direction * stepDays;
+    function shiftWindowByDays(deltaDays) {
+      state.startOffsetDays += deltaDays;
       pendingGridScrollHour = 8;
       saveState();
       render();
@@ -1030,12 +1096,6 @@
       state.startOffsetDays = 0;
       pendingGridScrollHour = 8;
       saveState();
-      render();
-    }
-
-    function setStep(days) {
-      stepDays = days;
-      pendingGridScrollHour = 8;
       render();
     }
 
@@ -1292,14 +1352,11 @@
       const navLeft = `
         <div class="flex flex-wrap items-center gap-2">
           <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-            <button onclick="shiftWindow(-1)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&lsaquo;</button>
+            <button onclick="shiftWindowByDays(-7)" title="Previous week (-7 days)" class="px-2 h-7 rounded-lg hover:bg-white font-bold text-slate-700 text-xs tracking-tighter">&laquo;</button>
+            <button onclick="shiftWindowByDays(-1)" title="Previous day (-1 day)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&lsaquo;</button>
             <button onclick="goToday()" class="px-2.5 h-7 rounded-lg hover:bg-white text-xs font-bold text-slate-800">Today</button>
-            <button onclick="shiftWindow(1)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&rsaquo;</button>
-          </div>
-
-          <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-            <button onclick="setStep(7)" class="px-2.5 h-7 rounded-lg text-xs font-bold transition ${stepDays === 7 ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}">7d</button>
-            <button onclick="setStep(1)" class="px-2.5 h-7 rounded-lg text-xs font-bold transition ${stepDays === 1 ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"}">1d</button>
+            <button onclick="shiftWindowByDays(1)" title="Next day (+1 day)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&rsaquo;</button>
+            <button onclick="shiftWindowByDays(7)" title="Next week (+7 days)" class="px-2 h-7 rounded-lg hover:bg-white font-bold text-slate-700 text-xs tracking-tighter">&raquo;</button>
           </div>
         </div>
       `;
@@ -1924,8 +1981,10 @@
         </div>
       `).join("");
 
+      const cleanTitleIcon = String(state.titleIcon || "").trim();
+      const noneIconActive = cleanTitleIcon === "";
       const presetIconBtns = FUNNY_ICONS.map((ic) => {
-        const active = state.titleIcon === ic;
+        const active = cleanTitleIcon === ic;
         return `
           <button
             onclick="setTitleIcon('${ic}')"
@@ -1945,8 +2004,8 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-slate-900">Top Banner Color</span>
-              <span class="text-xs text-slate-400">(${esc(activeBannerObj.label)})</span>
+              <span class="text-sm font-bold text-slate-900">Top Banner Gradient Color</span>
+              <span class="text-xs text-slate-400">(White → ${esc(activeBannerObj.label)})</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               ${bannerSwatches}
@@ -1956,12 +2015,19 @@
           <div class="flex flex-col gap-2.5 border-b border-slate-100 pb-4">
             <div class="text-sm font-bold text-slate-900">Title Icon / Emoji</div>
             <div class="flex flex-wrap items-center gap-2">
+              <button
+                onclick="setTitleIcon('')"
+                class="h-9 px-3 rounded-xl border text-xs font-bold flex items-center justify-center transition ${
+                  noneIconActive ? "bg-sky-50 border-sky-400 text-sky-900 shadow-2xs" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                }"
+              >None</button>
               ${presetIconBtns}
               <input
                 id="customTitleIconInput"
                 type="text"
                 maxlength="6"
-                value="${esc(state.titleIcon || "🐨")}"
+                placeholder="Blank"
+                value="${esc(cleanTitleIcon)}"
                 onchange="setTitleIcon(this.value)"
                 aria-label="Custom title icon or emoji"
                 class="w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-center font-bold"
@@ -2008,6 +2074,7 @@
       ensureDailyRoutineReset();
       updateClock();
       syncHeaderStyle();
+      syncWeatherDisplay();
       syncBadges();
       if (activeSection === "schedule") renderSchedule({ preserveScroll });
       else if (activeSection === "routines") renderDedicatedRoutines();
@@ -2020,9 +2087,11 @@
     updateClock();
     setInterval(handleTick, 30000);
     setInterval(() => pullSharedState({ silent: true }), 20000);
+    setInterval(() => refreshSydneyWeather(false), 900000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         pullSharedState({ silent: true });
+        refreshSydneyWeather(false);
       }
     });
     window.addEventListener("resize", () => {
@@ -2033,6 +2102,7 @@
     render();
     refreshEvents(false);
     pullSharedState({ silent: false });
+    refreshSydneyWeather(false);
   </script>
 </body>
 </html>
