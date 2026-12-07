@@ -1703,17 +1703,21 @@
                           <span class="${large ? "text-xl" : "text-sm"} shrink-0">${esc(r.icon || "⭐")}</span>
                           <span class="${large ? "text-base" : "text-xs"} font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
                         </div>
-                        <div class="flex items-center ${large ? "gap-2" : "gap-1.5"} shrink-0">
-                          ${showHamish ? `
-                            <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'hamish')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
-                              r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
-                            }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
-                          ` : ""}
-                          ${showSeb ? `
-                            <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'seb')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
-                              r.seb ? sebMember.checkActive : sebMember.checkIdle
-                            }">${r.seb ? "✓ Seb" : "Seb"}</button>
-                          ` : ""}
+                        <div class="grid grid-cols-2 ${large ? "gap-2 w-[212px] sm:w-[232px]" : "gap-1.5 w-[156px]"} shrink-0">
+                          <div class="flex items-center justify-center">
+                            ${showHamish ? `
+                              <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'hamish')" class="w-full ${large ? "px-3 py-2 rounded-xl text-xs sm:text-sm" : "px-2 py-1 rounded-lg text-[11px]"} border font-bold text-center whitespace-nowrap transition ${
+                                r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
+                              }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
+                            ` : ""}
+                          </div>
+                          <div class="flex items-center justify-center">
+                            ${showSeb ? `
+                              <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'seb')" class="w-full ${large ? "px-3 py-2 rounded-xl text-xs sm:text-sm" : "px-2 py-1 rounded-lg text-[11px]"} border font-bold text-center whitespace-nowrap transition ${
+                                r.seb ? sebMember.checkActive : sebMember.checkIdle
+                              }">${r.seb ? "✓ Seb" : "Seb"}</button>
+                            ` : ""}
+                          </div>
                         </div>
                       `}
                     </div>
