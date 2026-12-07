@@ -2,180 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="my-family-calendar" />
-  <title>The Warren Family · my-family-calendar</title>
+  <meta name="apple-mobile-web-app-title" content="Warren Family" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>The Warren Family</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
   <style>
-    body {
-      background-color: #F8FAFC;
-      color: #0F172A;
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
     .smooth-scroll {
       -webkit-overflow-scrolling: touch;
-      scroll-behavior: auto;
     }
-    @keyframes rewardPopFlash {
-      0% { opacity: 0; transform: scale(0.72); }
-      18% { opacity: 1; transform: scale(1.06); }
-      72% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(0.95); }
+    @keyframes rewardPop {
+      0% { transform: scale(0.88); opacity: 0; }
+      35% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
-    .reward-flash {
-      animation: rewardPopFlash 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .reward-pop {
+      animation: rewardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Sticky Top Dashboard Header -->
-  <header id="topHeaderBanner" class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shrink-0 transition-colors">
-    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-4">
-      <!-- Top-Left Stylised Pastel Cartoon Wave Logo + Title + Optional Emoji -->
-      <div class="flex items-center gap-2.5">
-        
-        
-          <svg class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 select-none" viewBox="4 4 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <!-- Warm sunny dot -->
-          <circle cx="46" cy="15" r="5.5" fill="#FACC15" stroke="#1E293B" stroke-width="1.5"/>
-
-          <!-- Little blue sea wave peeking behind the sand -->
-          <path d="M8 46C13 43 18 47 23 44" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
-
-          <!-- Curved palm trunk -->
-          <path d="M29 46C28 38 30 29 34 23" stroke="#92400E" stroke-width="4.4" stroke-linecap="round"/>
-          <path d="M29 46C28 38 30 29 34 23" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>
-
-          <!-- Playful palm fronds -->
-          <path d="M34 23C27 17 18 18 14 23C20 22 26 23 34 23Z" fill="#22C55E" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M34 23C29 13 21 11 16 14C22 15 28 18 34 23Z" fill="#4ADE80" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M34 23C40 14 48 13 53 17C47 17 41 19 34 23Z" fill="#4ADE80" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M34 23C42 19 50 21 53 27C47 25 41 24 34 23Z" fill="#22C55E" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-
-          <!-- Sandy beach island mound -->
-          <path d="M12 52C17 44 26 42 35 42C44 42 51 45 55 52C44 54 23 54 12 52Z" fill="#FDE047" stroke="#1E293B" stroke-width="1.5" stroke-linejoin="round"/>
-        </svg>
-
-
-
-
-
-        
-        <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 leading-tight">The Warren Family</h1>
-        <span id="headerTitleIcon" class="text-2xl sm:text-3xl leading-none select-none" aria-hidden="true">🐨</span>
-      </div>
-
-      <!-- Top-Right Live Sydney Weather + Time/Date -->
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2.5 bg-white/85 backdrop-blur-xs border border-slate-200/90 rounded-2xl px-3.5 py-2 shadow-2xs">
-          <span id="weatherIcon" class="text-xl leading-none">☀️</span>
-          <div>
-            <div id="weatherTemp" class="text-sm font-extrabold text-slate-900 leading-tight">22°C</div>
-            <div id="weatherCond" class="text-xs text-slate-500 leading-tight">Sydney</div>
-          </div>
-        </div>
-
-        <div class="text-right">
-          <div id="liveClock" class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 leading-none">20:15</div>
-          <div id="liveDateLine" class="text-sm font-semibold text-slate-600 mt-1">Friday 27 Nov</div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Body with Left Rail + Main Workspace -->
-  <div class="flex-1 flex max-w-[1680px] w-full mx-auto min-h-0 h-[calc(100vh-76px)] overflow-hidden">
-    <!-- Left Vertical Navigation Rail -->
-    <aside class="w-24 sm:w-28 shrink-0 border-r border-slate-200/80 bg-white/85 p-2.5 flex flex-col justify-between">
-      <div class="flex flex-col gap-1.5">
-        <button id="navSchedule" onclick="setActiveSection('schedule')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200/80 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="text-xs font-bold">Schedule</span>
-        </button>
-
-        <button id="navRoutines" onclick="setActiveSection('routines')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-          </svg>
-          <span class="text-xs font-semibold">Routines</span>
-        </button>
-
-        <button id="navShopping" onclick="setActiveSection('shopping')" class="relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-          <span id="shoppingBadge" class="absolute top-2 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="9" cy="21" r="1"></circle>
-            <circle cx="20" cy="21" r="1"></circle>
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-          </svg>
-          <span class="text-xs font-semibold text-center leading-tight">Shopping List</span>
-        </button>
-
-        <button id="navTodo" onclick="setActiveSection('todo')" class="relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-          <span id="todoBadge" class="absolute top-2 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 11 12 14 22 4"></polyline>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-          </svg>
-          <span class="text-xs font-semibold">To-Do</span>
-        </button>
-
-        <button id="navPlans" onclick="setActiveSection('plans')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-            <line x1="6" y1="1" x2="6" y2="4"></line>
-            <line x1="10" y1="1" x2="10" y2="4"></line>
-            <line x1="14" y1="1" x2="14" y2="4"></line>
-          </svg>
-          <span class="text-xs font-semibold">Plans</span>
-        </button>
-
-        <button id="navSettings" onclick="setActiveSection('settings')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span class="text-xs font-semibold text-center leading-tight">Settings &amp; Sync</span>
-        </button>
-      </div>
-
-      <!-- Sync Button + Sync Time in Left Menu -->
-      <div class="mt-4 flex flex-col items-center gap-1.5">
-        <button onclick="manualSyncAll()" class="w-full flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-slate-50 text-slate-700 border border-slate-200/90 hover:bg-slate-100 active:scale-[0.99] transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-          <span class="text-xs font-bold">Sync</span>
-        </button>
-        <div id="syncMeta" class="text-[11px] font-medium text-slate-400 text-center leading-tight px-1">Connecting…</div>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main id="mainContent" class="flex-1 px-4 pt-2 pb-3 flex flex-col gap-2.5 min-w-0 h-full overflow-hidden"></main>
-  </div>
+<body class="bg-slate-100 text-slate-900 overflow-hidden select-none">
+  <div id="app" class="h-full flex flex-col"></div>
 
   <script>
-        const COLOR_THEMES = {
+    const COLOR_THEMES = {
       blue: {
         label: "Blue",
         swatch: "bg-blue-600",
@@ -308,852 +167,190 @@
       }
     };
 
-
-    const BANNER_OPTIONS = [
-      {
-        key: "white",
-        label: "White",
-        swatch: "bg-white border border-slate-300",
-        endHex: "#FFFFFF",
-        borderHex: "#E2E8F0"
-      },
-      ...Object.entries(COLOR_THEMES).map(([key, t]) => ({
-        key,
-        label: t.label,
-        swatch: t.swatch,
-        endHex: t.gradientEndHex,
-        borderHex: t.borderColorHex
-      }))
-    ];
-
-    const MEMBERS_BASE = [
-      { id: "family", name: "Family", badge: "F", defaultColor: "blue" },
+    const BASE_MEMBERS = [
+      { id: "family", name: "Family", badge: "F", defaultColor: "sky" },
       { id: "nat", name: "Nat", badge: "N", defaultColor: "violet" },
       { id: "rob", name: "Rob", badge: "R", defaultColor: "rose" },
       { id: "hamish", name: "Hamish", badge: "H", defaultColor: "emerald" },
       { id: "seb", name: "Seb", badge: "S", defaultColor: "amber" }
     ];
 
-    const FUNNY_ICONS = ["🐨", "🥷", "🦖", "🌮", "🦥", "🐙", "🤖", "🦄", "💩", "🧙‍♂️"];
-
     const WEEKDAYS = [
-      { key: "mon", label: "Mon" },
-      { key: "tue", label: "Tue" },
-      { key: "wed", label: "Wed" },
-      { key: "thu", label: "Thu" },
-      { key: "fri", label: "Fri" },
-      { key: "sat", label: "Sat" },
-      { key: "sun", label: "Sun" }
+      { key: "mon", label: "Mon", jsDay: 1 },
+      { key: "tue", label: "Tue", jsDay: 2 },
+      { key: "wed", label: "Wed", jsDay: 3 },
+      { key: "thu", label: "Thu", jsDay: 4 },
+      { key: "fri", label: "Fri", jsDay: 5 },
+      { key: "sat", label: "Sat", jsDay: 6 },
+      { key: "sun", label: "Sun", jsDay: 0 }
     ];
-
-    const ALL_DAY_KEYS = WEEKDAYS.map((w) => w.key);
+    const ALL_DAY_KEYS = WEEKDAYS.map((d) => d.key);
+    const ALL_ASSIGNEES = ["hamish", "seb"];
 
     const DEFAULT_MORNING_ROUTINE = [
-      { id: "m1", icon: "🥣", label: "Eat brekkie", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "m2", icon: "🪥", label: "Clean teeth", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "m3", icon: "👔", label: "Get dressed", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "m4", icon: "🎒", label: "Pack bag", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "m5", icon: "👟", label: "Shoes on", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
+      { id: "m1", icon: "🛏️", label: "Make bed", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "m2", icon: "👕", label: "Get dressed", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "m3", icon: "🥣", label: "Eat breakfast", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "m4", icon: "🪥", label: "Brush teeth", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "m5", icon: "🎒", label: "Pack school bag", days: ["mon", "tue", "wed", "thu", "fri"], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "m6", icon: "👟", label: "Shoes on", days: ["mon", "tue", "wed", "thu", "fri"], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false }
     ];
 
     const DEFAULT_AFTERNOON_ROUTINE = [
-      { id: "a1", icon: "🥪", label: "Lunchboxes out", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "a2", icon: "🧸", label: "Tidy play area", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "a3", icon: "🍽️", label: "Set table", days: [...ALL_DAY_KEYS], hamish: false, seb: false },
-      { id: "a4", icon: "🧼", label: "Plates away", days: [...ALL_DAY_KEYS], hamish: false, seb: false }
+      { id: "a1", icon: "🎒", label: "Unpack bag & lunchbox", days: ["mon", "tue", "wed", "thu", "fri"], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "a2", icon: "📚", label: "Homework / reading", days: ["mon", "tue", "wed", "thu", "fri"], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "a3", icon: "🍽️", label: "Dinner & clear plate", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "a4", icon: "🚿", label: "Shower & pyjamas", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "a5", icon: "🪥", label: "Brush teeth", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false },
+      { id: "a6", icon: "📖", label: "Story & lights out", days: [...ALL_DAY_KEYS], assignees: [...ALL_ASSIGNEES], hamish: false, seb: false }
     ];
 
-    const STORAGE_KEY = "my_family_calendar_state_v20";
-    const FALLBACK_EVENTS = buildSampleEvents();
+    const STORAGE_KEY = "warren_family_calendar_v2";
+    const SHARED_SYNC_KEYS = new Set([
+      "feeds",
+      "memberColors",
+      "bannerColor",
+      "showHeaderIcon",
+      "morningRoutine",
+      "afternoonRoutine",
+      "lastRoutineDateKey"
+    ]);
+
+    function loadState() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch (_) {}
+
+      const initialColors = {
+        family: "sky",
+        nat: "violet",
+        rob: "rose",
+        hamish: "emerald",
+        seb: "amber",
+        ...(saved.memberColors || {})
+      };
+
+      return {
+        viewMode: saved.viewMode === "routine" ? "routine" : "schedule",
+        scheduleSpan: [1, 3, 7].includes(saved.scheduleSpan) ? saved.scheduleSpan : 3,
+        scheduleLayout: saved.scheduleLayout === "list" ? "list" : "grid",
+        gridDensity: saved.gridDensity === "compressed" ? "compressed" : "comfortable",
+        dayOffset: Number.isFinite(saved.dayOffset) ? saved.dayOffset : 0,
+        selectedMembers: Array.isArray(saved.selectedMembers) && saved.selectedMembers.length
+          ? saved.selectedMembers
+          : BASE_MEMBERS.map((m) => m.id),
+        feeds: {
+          family: "",
+          nat: "",
+          rob: "",
+          hamish: "",
+          seb: "",
+          ...(saved.feeds || {})
+        },
+        memberColors: initialColors,
+        bannerColor: COLOR_THEMES[saved.bannerColor] ? saved.bannerColor : "sky",
+        showHeaderIcon: saved.showHeaderIcon !== false,
+        morningRoutine: hydrateRoutineList(saved.morningRoutine, DEFAULT_MORNING_ROUTINE),
+        afternoonRoutine: hydrateRoutineList(saved.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE),
+        lastRoutineDateKey: saved.lastRoutineDateKey || dateKey(new Date())
+      };
+    }
 
     let state = loadState();
-    let activeSection = "schedule";
-    let viewMode = "grid";
-    let gridScaleMode = "compress";
+    let events = [];
+    let settingsOpen = false;
     let editingRoutine = false;
     let editingRoutineTarget = "morning";
+    let loadingFeeds = false;
+    let lastSyncText = "Not synced yet";
+    let feedErrors = {};
+    let weatherData = null;
     let rewardCelebration = null;
-    let rewardTimerId = null;
-    let pendingGridScrollHour = 8;
-    let liveEvents = [];
-    let feedStatuses = [];
-    let usingFallback = true;
-    let lastErrorMessage = "";
-    let sharedSyncStatus = "Local only";
-    let pushInFlight = null;
-    let queuedPatch = null;
-    let sydneyWeather = {
-      tempC: 22,
-      condition: "Sydney",
-      icon: "☀️"
-    };
+    let rewardCelebrationTimer = null;
+    let hasScrolledTo8am = false;
+    let clockInterval = null;
+    let syncInterval = null;
 
     function dateKey(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function addDays(base, delta) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+      d.setDate(d.getDate() + delta);
+      return d;
     }
 
     function getTodayWeekdayMeta() {
-      const now = new Date();
-      const map = {
-        0: { key: "sun", label: "Sun" },
-        1: { key: "mon", label: "Mon" },
-        2: { key: "tue", label: "Tue" },
-        3: { key: "wed", label: "Wed" },
-        4: { key: "thu", label: "Thu" },
-        5: { key: "fri", label: "Fri" },
-        6: { key: "sat", label: "Sat" }
-      };
-      return map[now.getDay()] || map[1];
+      const jsDay = new Date().getDay();
+      return WEEKDAYS.find((w) => w.jsDay === jsDay) || WEEKDAYS[0];
     }
 
     function normalizeTaskDays(rawDays) {
       if (!Array.isArray(rawDays)) return [...ALL_DAY_KEYS];
-      const validSet = new Set(ALL_DAY_KEYS);
-      return rawDays.filter((d) => validSet.has(d));
+      const valid = ALL_DAY_KEYS.filter((k) => rawDays.includes(k));
+      return valid.length ? valid : [...ALL_DAY_KEYS];
+    }
+
+    function isDailyTask(task) {
+      const d = normalizeTaskDays(task.days);
+      return ALL_DAY_KEYS.every((k) => d.includes(k));
+    }
+
+    function normalizeTaskAssignees(rawAssignees) {
+      if (!Array.isArray(rawAssignees)) return [...ALL_ASSIGNEES];
+      const valid = ALL_ASSIGNEES.filter((id) => rawAssignees.includes(id));
+      return valid.length ? valid : [...ALL_ASSIGNEES];
     }
 
     function hydrateRoutineList(rawList, fallbackList) {
       const source = Array.isArray(rawList) && rawList.length ? rawList : fallbackList;
       return source.map((item) => ({
         ...item,
-        days: normalizeTaskDays(item.days)
+        days: normalizeTaskDays(item.days),
+        assignees: normalizeTaskAssignees(item.assignees)
       }));
     }
 
-    function isDailyTask(task) {
-      const days = normalizeTaskDays(task.days);
-      return ALL_DAY_KEYS.every((k) => days.includes(k));
+    function isTaskAssignedTo(task, childId) {
+      return normalizeTaskAssignees(task.assignees).includes(childId);
     }
 
-    function clearRoutineChecksInLists(morningList, afternoonList) {
-      return {
-        morning: morningList.map((r) => ({ ...r, hamish: false, seb: false })),
-        afternoon: afternoonList.map((r) => ({ ...r, hamish: false, seb: false }))
-      };
-    }
-
-    function ensureDailyRoutineReset() {
-      const todayStr = dateKey(new Date());
-      if (state.lastRoutineDateKey !== todayStr) {
-        const cleared = clearRoutineChecksInLists(state.morningRoutine, state.afternoonRoutine);
-        state.morningRoutine = cleared.morning;
-        state.afternoonRoutine = cleared.afternoon;
-        state.lastRoutineDateKey = todayStr;
-        saveState({
-          morningRoutine: state.morningRoutine,
-          afternoonRoutine: state.afternoonRoutine,
-          lastRoutineDateKey: state.lastRoutineDateKey
-        });
-        return true;
-      }
-      return false;
-    }
-
-    function getDefaultColors() {
-      return MEMBERS_BASE.reduce((acc, m) => {
-        acc[m.id] = m.defaultColor;
-        return acc;
-      }, {});
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function getMembers() {
-      return MEMBERS_BASE.map((m) => {
-        const chosenColor = state.memberColors?.[m.id] || m.defaultColor;
-        const theme = COLOR_THEMES[chosenColor] || COLOR_THEMES[m.defaultColor];
+      return BASE_MEMBERS.map((m) => {
+        const themeKey = COLOR_THEMES[state.memberColors?.[m.id]] ? state.memberColors[m.id] : m.defaultColor;
+        const theme = COLOR_THEMES[themeKey];
         return {
           ...m,
-          color: chosenColor,
+          colorKey: themeKey,
           ...theme
         };
       });
     }
 
-    function getMondayWeekOffset() {
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const day = now.getDay();
-      return day === 0 ? -6 : 1 - day;
+    function memberObj(id) {
+      return getMembers().find((m) => m.id === id) || getMembers()[0];
     }
 
-    function normalizeRoutineMode(rawMode, rawMorningBool) {
-      if (rawMode === "morning" || rawMode === "afternoon" || rawMode === "off") {
-        return rawMode;
-      }
-      return rawMorningBool ? "morning" : "off";
-    }
-
-    function loadState() {
-      const defaultMondayOffset = getMondayWeekOffset();
-      const todayStr = dateKey(new Date());
-      const baseDefaults = {
-        startOffsetDays: defaultMondayOffset,
-        showWeekend: false,
-        routineMode: "off",
-        lastRoutineDateKey: todayStr,
-        titleIcon: "🐨",
-        bannerColor: "white",
-        memberColors: getDefaultColors(),
-        selectedMembers: MEMBERS_BASE.map((m) => m.id),
-        officeFlags: {},
-        morningRoutine: structuredClone(DEFAULT_MORNING_ROUTINE),
-        afternoonRoutine: structuredClone(DEFAULT_AFTERNOON_ROUTINE),
-        shoppingList: [
-          { id: "s1", text: "Milk & sourdough loaf", done: false },
-          { id: "s2", text: "Bananas & apples", done: false }
-        ],
-        todos: [
-          { id: "t1", text: "Check school excursion note for Hamish & Seb", done: false },
-          { id: "t2", text: "Restock fruit & lunchbox snacks", done: false },
-          { id: "t3", text: "Order weekend groceries", done: true }
-        ],
-        plans: [
-          { id: "p1", title: "Saturday Beach / Park Morning", notes: "Pack hats, sunscreen & towels" }
-        ],
-        privacy: {
-          stripNotes: true,
-          hideLocation: false
-        }
-      };
-
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("my_family_calendar_state_v19");
-        if (raw) {
-          const p = JSON.parse(raw);
-          const rawMorningSource = Array.isArray(p.morningRoutine) && p.morningRoutine.length
-            ? p.morningRoutine
-            : (Array.isArray(p.routine) && p.routine.length ? p.routine : DEFAULT_MORNING_ROUTINE);
-          let morningList = hydrateRoutineList(rawMorningSource, DEFAULT_MORNING_ROUTINE);
-          let afternoonList = hydrateRoutineList(p.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE);
-
-          const savedDateKey = typeof p.lastRoutineDateKey === "string" ? p.lastRoutineDateKey : todayStr;
-          if (savedDateKey !== todayStr) {
-            const cleared = clearRoutineChecksInLists(morningList, afternoonList);
-            morningList = cleared.morning;
-            afternoonList = cleared.afternoon;
-          }
-
-          return {
-            ...baseDefaults,
-            startOffsetDays: typeof p.startOffsetDays === "number" ? p.startOffsetDays : defaultMondayOffset,
-            showWeekend: Boolean(p.showWeekend),
-            routineMode: normalizeRoutineMode(p.routineMode, p.showMorningRoutine),
-            lastRoutineDateKey: todayStr,
-            titleIcon: typeof p.titleIcon === "string" ? p.titleIcon.trim() : "🐨",
-            bannerColor: BANNER_OPTIONS.some((b) => b.key === p.bannerColor) ? p.bannerColor : "white",
-            memberColors: {
-              ...getDefaultColors(),
-              ...(p.memberColors || {})
-            },
-            selectedMembers: Array.isArray(p.selectedMembers) && p.selectedMembers.length
-              ? p.selectedMembers
-              : MEMBERS_BASE.map((m) => m.id),
-            officeFlags: p.officeFlags || {},
-            morningRoutine: morningList,
-            afternoonRoutine: afternoonList,
-            shoppingList: Array.isArray(p.shoppingList) ? p.shoppingList : baseDefaults.shoppingList,
-            todos: Array.isArray(p.todos) ? p.todos : baseDefaults.todos,
-            plans: Array.isArray(p.plans) ? p.plans : baseDefaults.plans,
-            privacy: {
-              stripNotes: p.privacy?.stripNotes !== false,
-              hideLocation: Boolean(p.privacy?.hideLocation)
-            }
-          };
-        }
-      } catch (_) {}
-
-      return baseDefaults;
-    }
-
-    function saveState(sharedPatch = null) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {}
-      if (sharedPatch) {
-        queueSharedPatch(sharedPatch);
-      }
-    }
-
-    function isTypingInField() {
-      const active = document.activeElement;
-      if (!active) return false;
-      const tag = active.tagName;
-      return tag === "INPUT" || tag === "TEXTAREA" || active.isContentEditable;
-    }
-
-    function queueSharedPatch(patch) {
-      queuedPatch = mergeQueuedPatches(queuedPatch, patch);
-      flushSharedPatchQueue();
-    }
-
-    function mergeQueuedPatches(a, b) {
-      if (!a) return b;
-      if (!b) return a;
-      return {
-        ...a,
-        ...b,
-        officeFlags: (a.officeFlags || b.officeFlags)
-          ? { ...(a.officeFlags || {}), ...(b.officeFlags || {}) }
-          : undefined,
-        memberColors: (a.memberColors || b.memberColors)
-          ? { ...(a.memberColors || {}), ...(b.memberColors || {}) }
-          : undefined
-      };
-    }
-
-    async function flushSharedPatchQueue() {
-      if (pushInFlight || !queuedPatch) return;
-      const payload = queuedPatch;
-      queuedPatch = null;
-      sharedSyncStatus = "Saving…";
-      updateSyncMetaText();
-
-      pushInFlight = (async () => {
-        try {
-          const res = await fetch("/api/family-state", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(payload),
-            redirect: "manual"
-          });
-          if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          sharedSyncStatus = `Shared ${t}`;
-        } catch (_) {
-          sharedSyncStatus = "Saved locally";
-        } finally {
-          pushInFlight = null;
-          updateSyncMetaText();
-          if (queuedPatch) {
-            flushSharedPatchQueue();
-          }
-        }
-      })();
-    }
-
-    function applyRemoteSharedState(remote) {
-      if (!remote || typeof remote !== "object") return false;
-      let changed = false;
-
-      if (remote.officeFlags && typeof remote.officeFlags === "object") {
-        const mergedOffice = { ...(state.officeFlags || {}) };
-        for (const [k, v] of Object.entries(remote.officeFlags)) {
-          if (v && typeof v === "object") {
-            mergedOffice[k] = { ...(mergedOffice[k] || {}), ...v };
-          }
-        }
-        if (JSON.stringify(mergedOffice) !== JSON.stringify(state.officeFlags)) {
-          state.officeFlags = mergedOffice;
-          changed = true;
-        }
-      }
-
-      const todayStr = dateKey(new Date());
-      const remoteDateKey = typeof remote.lastRoutineDateKey === "string" ? remote.lastRoutineDateKey : todayStr;
-
-      if (Array.isArray(remote.morningRoutine) && remote.morningRoutine.length) {
-        let nextMorning = hydrateRoutineList(remote.morningRoutine, DEFAULT_MORNING_ROUTINE);
-        if (remoteDateKey !== todayStr) {
-          nextMorning = nextMorning.map((r) => ({ ...r, hamish: false, seb: false }));
-        }
-        if (JSON.stringify(nextMorning) !== JSON.stringify(state.morningRoutine)) {
-          state.morningRoutine = nextMorning;
-          changed = true;
-        }
-      }
-
-      if (Array.isArray(remote.afternoonRoutine) && remote.afternoonRoutine.length) {
-        let nextAfternoon = hydrateRoutineList(remote.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE);
-        if (remoteDateKey !== todayStr) {
-          nextAfternoon = nextAfternoon.map((r) => ({ ...r, hamish: false, seb: false }));
-        }
-        if (JSON.stringify(nextAfternoon) !== JSON.stringify(state.afternoonRoutine)) {
-          state.afternoonRoutine = nextAfternoon;
-          changed = true;
-        }
-      }
-
-      if (state.lastRoutineDateKey !== todayStr) {
-        state.lastRoutineDateKey = todayStr;
-      }
-
-      if (Array.isArray(remote.todos) && JSON.stringify(remote.todos) !== JSON.stringify(state.todos)) {
-        state.todos = remote.todos;
-        changed = true;
-      }
-
-      if (Array.isArray(remote.shoppingList) && JSON.stringify(remote.shoppingList) !== JSON.stringify(state.shoppingList)) {
-        state.shoppingList = remote.shoppingList;
-        changed = true;
-      }
-
-      if (Array.isArray(remote.plans) && JSON.stringify(remote.plans) !== JSON.stringify(state.plans)) {
-        state.plans = remote.plans;
-        changed = true;
-      }
-
-      if (typeof remote.titleIcon === "string" && remote.titleIcon.trim() !== state.titleIcon) {
-        state.titleIcon = remote.titleIcon.trim();
-        changed = true;
-      }
-
-      if (typeof remote.bannerColor === "string" && BANNER_OPTIONS.some((b) => b.key === remote.bannerColor) && remote.bannerColor !== state.bannerColor) {
-        state.bannerColor = remote.bannerColor;
-        changed = true;
-      }
-
-      if (remote.memberColors && typeof remote.memberColors === "object") {
-        const nextColors = { ...getDefaultColors(), ...remote.memberColors };
-        if (JSON.stringify(nextColors) !== JSON.stringify(state.memberColors)) {
-          state.memberColors = nextColors;
-          changed = true;
-        }
-      }
-
-      if (changed) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
-      }
-      return changed;
-    }
-
-    async function pullSharedState({ silent = false } = {}) {
-      if (!silent) {
-        sharedSyncStatus = "Syncing…";
-        updateSyncMetaText();
-      }
-      try {
-        const res = await fetch("/api/family-state", {
-          cache: "no-store",
-          redirect: "manual"
-        });
-        if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        const didChange = applyRemoteSharedState(data.state || data);
-        const t = new Date(data.syncedAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-        sharedSyncStatus = `Shared ${t}`;
-        updateSyncMetaText();
-        if (didChange && !isTypingInField()) {
-          render({ preserveScroll: true });
-        }
-      } catch (_) {
-        sharedSyncStatus = "Local cache";
-        updateSyncMetaText();
-      }
-    }
-
-    function syncWeatherDisplay() {
-      const iconEl = document.getElementById("weatherIcon");
-      const tempEl = document.getElementById("weatherTemp");
-      const condEl = document.getElementById("weatherCond");
-      if (iconEl) iconEl.textContent = sydneyWeather.icon || "☀️";
-      if (tempEl) tempEl.textContent = `${sydneyWeather.tempC}°C`;
-      if (condEl) condEl.textContent = sydneyWeather.condition || "Sydney";
-    }
-
-    async function refreshSydneyWeather(forceRefresh = false) {
-      try {
-        const url = forceRefresh ? "/api/weather?refresh=1" : "/api/weather";
-        const res = await fetch(url, {
-          cache: "no-store",
-          redirect: "manual"
-        });
-        if (res.type === "opaqueredirect" || res.status === 302 || !res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        if (typeof data.tempC === "number") {
-          sydneyWeather = {
-            tempC: Math.round(data.tempC),
-            condition: data.condition || "Sydney",
-            icon: data.icon || "☀️"
-          };
-          syncWeatherDisplay();
-        }
-      } catch (_) {}
-    }
-
-    function syncHeaderStyle() {
-      const iconEl = document.getElementById("headerTitleIcon");
-      if (iconEl) {
-        const clean = String(state.titleIcon || "").trim();
-        iconEl.textContent = clean;
-        iconEl.classList.toggle("hidden", clean.length === 0);
-      }
-
-      const headerEl = document.getElementById("topHeaderBanner");
-      if (headerEl) {
-        const opt = BANNER_OPTIONS.find((b) => b.key === state.bannerColor) || BANNER_OPTIONS[0];
-        headerEl.style.background = `linear-gradient(to right, #FFFFFF 0%, ${opt.endHex} 100%)`;
-        headerEl.style.borderBottomColor = opt.borderHex;
-      }
-    }
-
-    function setTitleIcon(val) {
-      const clean = String(val ?? "").trim();
-      state.titleIcon = clean;
-      saveState({ titleIcon: state.titleIcon });
-      syncHeaderStyle();
-      render({ preserveScroll: true });
-    }
-
-    function setBannerColor(colorKey) {
-      if (!BANNER_OPTIONS.some((b) => b.key === colorKey)) return;
-      state.bannerColor = colorKey;
-      saveState({ bannerColor: state.bannerColor });
-      syncHeaderStyle();
-      render({ preserveScroll: true });
-    }
-
-    function setMemberColor(memberId, colorKey) {
-      if (!COLOR_THEMES[colorKey]) return;
-      state.memberColors = {
-        ...getDefaultColors(),
-        ...(state.memberColors || {}),
-        [memberId]: colorKey
-      };
-      saveState({ memberColors: state.memberColors });
-      render({ preserveScroll: true });
-    }
-
-    function buildSampleEvents() {
-      const monday = new Date();
-      monday.setHours(0, 0, 0, 0);
-      monday.setDate(monday.getDate() + getMondayWeekOffset());
-
-      const mkTimed = (dayIdx, sh, sm, eh, em, memberId, title) => {
-        const s = new Date(monday);
-        s.setDate(monday.getDate() + dayIdx);
-        s.setHours(sh, sm, 0, 0);
-        const e = new Date(monday);
-        e.setDate(monday.getDate() + dayIdx);
-        e.setHours(eh, em, 0, 0);
-        return { id: `t-${dayIdx}-${sh}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: false, location: "", notes: "" };
-      };
-
-      const mkAllDay = (dayIdx, memberId, title) => {
-        const s = new Date(monday);
-        s.setDate(monday.getDate() + dayIdx);
-        s.setHours(0, 0, 0, 0);
-        const e = new Date(monday);
-        e.setDate(monday.getDate() + dayIdx);
-        e.setHours(23, 59, 59, 999);
-        return { id: `a-${dayIdx}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: true, location: "", notes: "" };
-      };
-
-      return [
-        mkAllDay(0, "family", "Library Book Due"),
-        mkAllDay(2, "hamish", "School Sports Carnival"),
-        mkTimed(0, 8, 30, 9, 15, "nat", "School drop-off"),
-        mkTimed(0, 9, 0, 11, 30, "rob", "Product roadmap sync"),
-        mkTimed(0, 9, 30, 10, 45, "family", "Overlap check"),
-        mkTimed(1, 9, 30, 10, 30, "rob", "Client design review"),
-        mkTimed(2, 15, 30, 16, 30, "hamish", "Swimming lesson"),
-        mkTimed(3, 16, 0, 17, 0, "seb", "Lego & reading time"),
-        mkTimed(4, 10, 0, 11, 30, "family", "Friday catch-up")
-      ];
-    }
-
-    async function loadLiveCalendarEvents(forceRefresh = false) {
-      const params = new URLSearchParams({
-        stripNotes: state.privacy.stripNotes ? "1" : "0",
-        hideLocation: state.privacy.hideLocation ? "1" : "0",
-        ...(forceRefresh ? { refresh: "1" } : {})
-      });
-      const res = await fetch(`/api/calendar/events?${params.toString()}`, {
-        redirect: "manual"
-      });
-      if (res.type === "opaqueredirect" || res.status === 302) {
-        throw new Error("Redirected by auth or Worker");
-      }
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} from /api/calendar/events`);
-      }
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        throw new Error("Endpoint did not return JSON");
-      }
-      return await res.json();
-    }
-
-    async function refreshEvents(forceRefresh = false) {
-      setSyncText("Syncing…");
-      try {
-        const data = await loadLiveCalendarEvents(forceRefresh);
-        if (Array.isArray(data.events)) {
-          liveEvents = data.events;
-          feedStatuses = Array.isArray(data.feeds) ? data.feeds : [];
-          usingFallback = false;
-          lastErrorMessage = "";
-          const t = new Date(data.syncedAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-          setSyncText(`Synced ${t}`);
-        } else {
-          throw new Error("Invalid events payload");
-        }
-      } catch (err) {
-        liveEvents = FALLBACK_EVENTS;
-        usingFallback = true;
-        lastErrorMessage = err?.message || "Failed to load live feeds";
-        setSyncText("Sample data");
-      }
-      render({ preserveScroll: true });
-    }
-
-    async function manualSyncAll() {
-      await Promise.all([
-        refreshEvents(true),
-        pullSharedState({ silent: false }),
-        refreshSydneyWeather(true)
-      ]);
-    }
-
-    function setSyncText(txt) {
-      const el = document.getElementById("syncMeta");
-      if (el) el.textContent = txt;
-    }
-
-    function updateSyncMetaText() {
-      const el = document.getElementById("syncMeta");
-      if (el) el.textContent = sharedSyncStatus;
-    }
-
-    function updateClock() {
-      const now = new Date();
-      const clockEl = document.getElementById("liveClock");
-      const dateEl = document.getElementById("liveDateLine");
-      if (clockEl) clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-      if (dateEl) dateEl.textContent = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short" });
-    }
-
-    function handleTick() {
-      updateClock();
-      if (ensureDailyRoutineReset()) {
-        render({ preserveScroll: true });
-      }
-    }
-
-    function isWeekendDate(d) {
-      const dow = d.getDay();
-      return dow === 0 || dow === 6;
-    }
-
-    function getVisibleDays() {
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      start.setDate(start.getDate() + state.startOffsetDays);
-
-      const days = [];
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(start);
-        d.setDate(start.getDate() + i);
-        if (!state.showWeekend && isWeekendDate(d)) continue;
-        days.push(d);
-        if (!state.showWeekend && days.length === 5) break;
-      }
-      return days;
-    }
-
-    function getAllDayBounds(ev) {
-      const sDate = new Date(ev.start);
-      const eDate = new Date(ev.end || ev.start);
-
-      const startLocal = new Date(sDate.getUTCFullYear(), sDate.getUTCMonth(), sDate.getUTCDate(), 0, 0, 0, 0);
-      let endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate(), 23, 59, 59, 999);
-
-      if (
-        eDate.getUTCHours() === 0 &&
-        eDate.getUTCMinutes() === 0 &&
-        eDate.getUTCSeconds() === 0 &&
-        eDate.getUTCMilliseconds() === 0 &&
-        endLocal > startLocal
-      ) {
-        endLocal = new Date(eDate.getUTCFullYear(), eDate.getUTCMonth(), eDate.getUTCDate() - 1, 23, 59, 59, 999);
-      }
-
-      if (endLocal < startLocal) {
-        endLocal = new Date(startLocal.getFullYear(), startLocal.getMonth(), startLocal.getDate(), 23, 59, 59, 999);
-      }
-
-      return { startLocal, endLocal };
-    }
-
-    function getEventsForDay(dayDate) {
-      const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
-      const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
-
-      return liveEvents
-        .filter((ev) => {
-          if (!state.selectedMembers.includes(ev.memberId)) return false;
-          if (ev.allDay) {
-            const { startLocal, endLocal } = getAllDayBounds(ev);
-            return startLocal <= dayEnd && endLocal >= dayStart;
-          }
-          const s = new Date(ev.start);
-          const e = new Date(ev.end || ev.start);
-          return s <= dayEnd && e >= dayStart;
-        })
-        .sort((a, b) => {
-          if (a.allDay && !b.allDay) return -1;
-          if (!a.allDay && b.allDay) return 1;
-          return new Date(a.start) - new Date(b.start);
-        });
-    }
-
-    function layoutTimedEvents(timedEvents) {
-      const items = timedEvents.map((ev) => {
-        const sMs = new Date(ev.start).getTime();
-        const eMs = Math.max(sMs + 15 * 60 * 1000, new Date(ev.end || ev.start).getTime());
-        return { ev, sMs, eMs, col: 0, cols: 1 };
-      }).sort((a, b) => a.sMs - b.sMs || b.eMs - a.eMs);
-
-      const clusters = [];
-      let currentCluster = [];
-      let clusterEnd = -Infinity;
-
-      for (const item of items) {
-        if (currentCluster.length === 0 || item.sMs < clusterEnd) {
-          currentCluster.push(item);
-          clusterEnd = Math.max(clusterEnd, item.eMs);
-        } else {
-          clusters.push(currentCluster);
-          currentCluster = [item];
-          clusterEnd = item.eMs;
-        }
-      }
-      if (currentCluster.length > 0) clusters.push(currentCluster);
-
-      for (const cluster of clusters) {
-        const colEndTimes = [];
-        for (const item of cluster) {
-          let placedCol = -1;
-          for (let c = 0; c < colEndTimes.length; c++) {
-            if (colEndTimes[c] <= item.sMs) {
-              placedCol = c;
-              colEndTimes[c] = item.eMs;
-              break;
-            }
-          }
-          if (placedCol === -1) {
-            placedCol = colEndTimes.length;
-            colEndTimes.push(item.eMs);
-          }
-          item.col = placedCol;
-        }
-        const totalCols = Math.max(1, colEndTimes.length);
-        for (const item of cluster) {
-          item.cols = totalCols;
-        }
-      }
-
-      return items;
-    }
-
-    function getOffice(key) {
-      const cur = state.officeFlags[key] || {};
-      return {
-        nat: cur.nat === "office" ? "office" : "wfh",
-        rob: cur.rob === "office" ? "office" : "wfh"
-      };
-    }
-
-    function toggleOffice(key, person) {
-      const cur = getOffice(key);
-      const nextPersonVal = cur[person] === "office" ? "wfh" : "office";
-      state.officeFlags[key] = {
-        ...cur,
-        [person]: nextPersonVal
-      };
-      saveState({
-        officeFlags: {
-          [key]: { [person]: nextPersonVal }
-        }
-      });
-      render({ preserveScroll: true });
-    }
-
-    function renderOfficeTogglePair(dayDate) {
-      if (isWeekendDate(dayDate)) return "";
-      const key = dateKey(dayDate);
-      const flags = getOffice(key);
-      const natOffice = flags.nat === "office";
-      const robOffice = flags.rob === "office";
-      const bothOffice = natOffice && robOffice;
-
-      const officeStyle = bothOffice
-        ? "bg-orange-400 border-orange-500 text-slate-950 shadow-xs"
-        : "bg-blue-100 border-blue-400 text-blue-950 shadow-2xs";
-      const wfhStyle = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
-
-      return `
-        <div class="grid grid-cols-2 gap-1.5 mt-1.5">
-          <button onclick="toggleOffice('${key}', 'nat')" title="Switch Nat between Office and WFH" class="h-6 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
-            natOffice ? officeStyle : wfhStyle
-          }">
-            <span>${natOffice ? "Nat Office" : "Nat WFH"}</span>
-          </button>
-
-          <button onclick="toggleOffice('${key}', 'rob')" title="Switch Rob between Office and WFH" class="h-6 px-2 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
-            robOffice ? officeStyle : wfhStyle
-          }">
-            <span>${robOffice ? "Rob Office" : "Rob WFH"}</span>
-          </button>
-        </div>
-      `;
-    }
-
-    function shiftWindowByDays(deltaDays) {
-      state.startOffsetDays += deltaDays;
-      pendingGridScrollHour = 8;
-      saveState();
-      render();
-    }
-
-    function goToday() {
-      state.startOffsetDays = 0;
-      pendingGridScrollHour = 8;
-      saveState();
-      render();
-    }
-
-    function toggleWeekend() {
-      state.showWeekend = !state.showWeekend;
-      pendingGridScrollHour = 8;
-      saveState();
-      render();
-    }
-
-    function toggleGridScaleMode() {
-      gridScaleMode = gridScaleMode === "compress" ? "full" : "compress";
-      pendingGridScrollHour = 8;
-      render();
-    }
-
-    function cycleRoutineMode() {
-      const order = ["off", "morning", "afternoon"];
-      const idx = order.indexOf(state.routineMode);
-      state.routineMode = order[(idx + 1) % order.length];
-      if (state.routineMode === "off") {
-        editingRoutine = false;
-      }
-      pendingGridScrollHour = 8;
-      saveState();
-      render();
+    function getBannerTheme() {
+      return COLOR_THEMES[state.bannerColor] || COLOR_THEMES.sky;
     }
 
     function getRoutineListByPeriod(period) {
       return period === "afternoon" ? state.afternoonRoutine : state.morningRoutine;
-    }
-
-    function setRoutineListByPeriod(period, nextList) {
-      if (period === "afternoon") {
-        state.afternoonRoutine = nextList;
-      } else {
-        state.morningRoutine = nextList;
-      }
     }
 
     function getRoutineSharedPatch() {
@@ -1164,48 +361,646 @@
       };
     }
 
-    function toggleEditRoutine(period = null) {
-      if (period) {
-        if (editingRoutine && editingRoutineTarget === period) {
-          editingRoutine = false;
+    function saveLocalOnly() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    async function pushSharedPatch(patch) {
+      if (!patch || Object.keys(patch).length === 0) return;
+      try {
+        await fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch)
+        });
+      } catch (_) {}
+    }
+
+    function saveState(sharedPatch = null) {
+      saveLocalOnly();
+      if (sharedPatch) {
+        pushSharedPatch(sharedPatch);
+      }
+    }
+
+    function applyRemoteSharedState(remote) {
+      if (!remote || typeof remote !== "object") return false;
+      let changed = false;
+
+      if (remote.feeds && typeof remote.feeds === "object") {
+        const nextFeeds = { ...state.feeds, ...remote.feeds };
+        if (JSON.stringify(nextFeeds) !== JSON.stringify(state.feeds)) {
+          state.feeds = nextFeeds;
+          changed = true;
+        }
+      }
+
+      if (remote.memberColors && typeof remote.memberColors === "object") {
+        const nextColors = { ...state.memberColors };
+        for (const [k, v] of Object.entries(remote.memberColors)) {
+          if (COLOR_THEMES[v]) nextColors[k] = v;
+        }
+        if (JSON.stringify(nextColors) !== JSON.stringify(state.memberColors)) {
+          state.memberColors = nextColors;
+          changed = true;
+        }
+      }
+
+      if (remote.bannerColor && COLOR_THEMES[remote.bannerColor] && remote.bannerColor !== state.bannerColor) {
+        state.bannerColor = remote.bannerColor;
+        changed = true;
+      }
+
+      if (typeof remote.showHeaderIcon === "boolean" && remote.showHeaderIcon !== state.showHeaderIcon) {
+        state.showHeaderIcon = remote.showHeaderIcon;
+        changed = true;
+      }
+
+      if (Array.isArray(remote.morningRoutine)) {
+        const nextM = hydrateRoutineList(remote.morningRoutine, DEFAULT_MORNING_ROUTINE);
+        if (JSON.stringify(nextM) !== JSON.stringify(state.morningRoutine)) {
+          state.morningRoutine = nextM;
+          changed = true;
+        }
+      }
+
+      if (Array.isArray(remote.afternoonRoutine)) {
+        const nextA = hydrateRoutineList(remote.afternoonRoutine, DEFAULT_AFTERNOON_ROUTINE);
+        if (JSON.stringify(nextA) !== JSON.stringify(state.afternoonRoutine)) {
+          state.afternoonRoutine = nextA;
+          changed = true;
+        }
+      }
+
+      if (typeof remote.lastRoutineDateKey === "string" && remote.lastRoutineDateKey !== state.lastRoutineDateKey) {
+        state.lastRoutineDateKey = remote.lastRoutineDateKey;
+        changed = true;
+      }
+
+      if (changed) {
+        saveLocalOnly();
+      }
+      return changed;
+    }
+
+    async function loadSharedStateFromServer() {
+      try {
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        return applyRemoteSharedState(data);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function ensureDailyRoutineReset() {
+      const today = dateKey(new Date());
+      if (state.lastRoutineDateKey !== today) {
+        state.morningRoutine = state.morningRoutine.map((r) => ({ ...r, hamish: false, seb: false }));
+        state.afternoonRoutine = state.afternoonRoutine.map((r) => ({ ...r, hamish: false, seb: false }));
+        state.lastRoutineDateKey = today;
+        saveState(getRoutineSharedPatch());
+      }
+    }
+
+    function normalizeIcalUrl(rawUrl) {
+      let u = (rawUrl || "").trim();
+      if (!u) return "";
+      if (u.startsWith("webcal://")) u = "https://" + u.slice("webcal://".length);
+      return u;
+    }
+
+    function parseIcsText(icsText, memberId) {
+      const parsedEvents = [];
+      const jcal = ICAL.parse(icsText);
+      const comp = new ICAL.Component(jcal);
+      const vevents = comp.getAllSubcomponents("vevent");
+
+      const rangeStart = addDays(new Date(), -21);
+      const rangeEnd = addDays(new Date(), 45);
+      const startTime = ICAL.Time.fromJSDate(rangeStart, false);
+      const endTime = ICAL.Time.fromJSDate(rangeEnd, false);
+
+      const seen = new Set();
+
+      for (const ve of vevents) {
+        const ev = new ICAL.Event(ve);
+        if (ev.isRecurrenceException()) continue;
+
+        const title = (ev.summary || "Busy").trim();
+        const location = (ev.location || "").trim();
+
+        if (ev.isRecurring()) {
+          const iter = ev.iterator();
+          let next;
+          let guard = 0;
+          while ((next = iter.next()) && guard < 400) {
+            guard++;
+            if (next.compare(endTime) > 0) break;
+            if (next.compare(startTime) < 0) continue;
+
+            const occ = ev.getOccurrenceDetails(next);
+            const sDate = occ.startDate.toJSDate();
+            const eDate = occ.endDate ? occ.endDate.toJSDate() : sDate;
+            const isAllDay = Boolean(occ.startDate.isDate);
+            const uid = `${memberId}:${ev.uid || title}:${sDate.toISOString()}`;
+            if (seen.has(uid)) continue;
+            seen.add(uid);
+
+            parsedEvents.push({
+              id: uid,
+              memberId,
+              title,
+              location,
+              start: sDate,
+              end: eDate,
+              allDay: isAllDay
+            });
+          }
         } else {
-          editingRoutineTarget = period;
-          editingRoutine = true;
+          if (!ev.startDate) continue;
+          const sDate = ev.startDate.toJSDate();
+          const eDate = ev.endDate ? ev.endDate.toJSDate() : sDate;
+          if (eDate < rangeStart || sDate > rangeEnd) continue;
+          const isAllDay = Boolean(ev.startDate.isDate);
+          const uid = `${memberId}:${ev.uid || title}:${sDate.toISOString()}`;
+          if (seen.has(uid)) continue;
+          seen.add(uid);
+
+          parsedEvents.push({
+            id: uid,
+            memberId,
+            title,
+            location,
+            start: sDate,
+            end: eDate,
+            allDay: isAllDay
+          });
         }
+      }
+
+      return parsedEvents;
+    }
+
+    async function refreshAllFeeds({ silent = false } = {}) {
+      if (!silent) {
+        loadingFeeds = true;
+        render({ preserveScroll: true });
+      }
+
+      const entries = Object.entries(state.feeds || {}).filter(([, url]) => Boolean(normalizeIcalUrl(url)));
+      const nextEvents = [];
+      const nextErrors = {};
+
+      await Promise.all(
+        entries.map(async ([memberId, rawUrl]) => {
+          const cleanUrl = normalizeIcalUrl(rawUrl);
+          try {
+            const res = await fetch(`/api/ics?url=${encodeURIComponent(cleanUrl)}`, { cache: "no-store" });
+            if (!res.ok) {
+              throw new Error(`HTTP ${res.status}`);
+            }
+            const text = await res.text();
+            const evs = parseIcsText(text, memberId);
+            nextEvents.push(...evs);
+          } catch (err) {
+            nextErrors[memberId] = err?.message || "Failed to load";
+          }
+        })
+      );
+
+      events = nextEvents;
+      feedErrors = nextErrors;
+      loadingFeeds = false;
+
+      const now = new Date();
+      lastSyncText = entries.length
+        ? `Synced ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+        : "No calendars linked";
+
+      render({ preserveScroll: true });
+    }
+
+    async function fetchWeather() {
+      try {
+        const res = await fetch("/api/weather", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data.temp === "number") {
+          weatherData = data;
+          render({ preserveScroll: true });
+        }
+      } catch (_) {}
+    }
+
+    function getVisibleDays() {
+      const base = addDays(new Date(), state.dayOffset);
+      const count = state.scheduleSpan;
+      const days = [];
+      for (let i = 0; i < count; i++) {
+        days.push(addDays(base, i));
+      }
+      return days;
+    }
+
+    function getEventsForDay(dayDate) {
+      const dayStart = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 0, 0, 0, 0);
+      const dayEnd = new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), 23, 59, 59, 999);
+
+      return events
+        .filter((ev) => state.selectedMembers.includes(ev.memberId))
+        .filter((ev) => {
+          const s = new Date(ev.start);
+          const e = new Date(ev.end || ev.start);
+          if (ev.allDay) {
+            return s <= dayEnd && e > dayStart;
+          }
+          return s <= dayEnd && e >= dayStart;
+        })
+        .sort((a, b) => new Date(a.start) - new Date(b.start));
+    }
+
+    function layoutTimedEvents(timedEvents) {
+      if (!timedEvents.length) return [];
+      const items = timedEvents
+        .map((ev) => {
+          const s = new Date(ev.start);
+          const e = new Date(ev.end || ev.start);
+          const sMin = s.getHours() * 60 + s.getMinutes();
+          const eMin = Math.max(sMin + 30, e.getHours() * 60 + e.getMinutes());
+          return { ev, sMin, eMin, col: 0, cols: 1 };
+        })
+        .sort((a, b) => a.sMin - b.sMin || a.eMin - b.eMin);
+
+      const clusters = [];
+      let currentCluster = [];
+      let clusterEnd = -1;
+
+      for (const item of items) {
+        if (!currentCluster.length || item.sMin < clusterEnd) {
+          currentCluster.push(item);
+          clusterEnd = Math.max(clusterEnd, item.eMin);
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [item];
+          clusterEnd = item.eMin;
+        }
+      }
+      if (currentCluster.length) clusters.push(currentCluster);
+
+      for (const cluster of clusters) {
+        const colEnds = [];
+        for (const item of cluster) {
+          let assigned = -1;
+          for (let c = 0; c < colEnds.length; c++) {
+            if (colEnds[c] <= item.sMin) {
+              assigned = c;
+              colEnds[c] = item.eMin;
+              break;
+            }
+          }
+          if (assigned === -1) {
+            assigned = colEnds.length;
+            colEnds.push(item.eMin);
+          }
+          item.col = assigned;
+        }
+        const totalCols = colEnds.length;
+        for (const item of cluster) {
+          item.cols = totalCols;
+        }
+      }
+
+      return items;
+    }
+
+    function fmtRange(ev) {
+      const s = new Date(ev.start);
+      const e = new Date(ev.end || ev.start);
+      const opts = { hour: "numeric", minute: "2-digit" };
+      return `${s.toLocaleTimeString([], opts)} – ${e.toLocaleTimeString([], opts)}`;
+    }
+
+    function formatClockDate(now) {
+      const timeStr = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const dateStr = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+      return { timeStr, dateStr };
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      saveState();
+      render({ preserveScroll: false });
+    }
+
+    function setScheduleSpan(span) {
+      state.scheduleSpan = span;
+      saveState();
+      render({ preserveScroll: true });
+    }
+
+    function setScheduleLayout(layout) {
+      state.scheduleLayout = layout;
+      saveState();
+      render({ preserveScroll: false });
+    }
+
+    function setGridDensity(density) {
+      state.gridDensity = density;
+      saveState();
+      render({ preserveScroll: false });
+    }
+
+    function shiftDays(delta) {
+      state.dayOffset += delta;
+      saveState();
+      render({ preserveScroll: true });
+    }
+
+    function resetToday() {
+      state.dayOffset = 0;
+      saveState();
+      render({ preserveScroll: true });
+    }
+
+    function toggleMember(memberId) {
+      if (state.selectedMembers.includes(memberId)) {
+        if (state.selectedMembers.length === 1) return;
+        state.selectedMembers = state.selectedMembers.filter((id) => id !== memberId);
       } else {
-        editingRoutine = !editingRoutine;
-        if (editingRoutine) {
-          editingRoutineTarget = state.routineMode === "afternoon" ? "afternoon" : "morning";
+        state.selectedMembers = [...state.selectedMembers, memberId];
+      }
+      saveState();
+      render({ preserveScroll: true });
+    }
+
+    function openSettings() {
+      settingsOpen = true;
+      render({ preserveScroll: true });
+    }
+
+    function closeSettings() {
+      settingsOpen = false;
+      render({ preserveScroll: true });
+    }
+
+    function setMemberColor(memberId, colorKey) {
+      if (!COLOR_THEMES[colorKey]) return;
+      state.memberColors = {
+        ...state.memberColors,
+        [memberId]: colorKey
+      };
+      saveState({ memberColors: state.memberColors });
+      render({ preserveScroll: true });
+    }
+
+    function setBannerColor(colorKey) {
+      if (!COLOR_THEMES[colorKey]) return;
+      state.bannerColor = colorKey;
+      saveState({ bannerColor: state.bannerColor });
+      render({ preserveScroll: true });
+    }
+
+    function setShowHeaderIcon(show) {
+      state.showHeaderIcon = Boolean(show);
+      saveState({ showHeaderIcon: state.showHeaderIcon });
+      render({ preserveScroll: true });
+    }
+
+    function saveFeedSettings(e) {
+      e.preventDefault();
+      const nextFeeds = { ...state.feeds };
+      for (const m of BASE_MEMBERS) {
+        const el = document.getElementById(`feedInput-${m.id}`);
+        if (el) {
+          nextFeeds[m.id] = el.value.trim();
         }
+      }
+      state.feeds = nextFeeds;
+      saveState({ feeds: state.feeds });
+      settingsOpen = false;
+      refreshAllFeeds();
+    }
+
+    function toggleEditRoutine(period) {
+      if (editingRoutine && editingRoutineTarget === period) {
+        editingRoutine = false;
+      } else {
+        editingRoutine = true;
+        editingRoutineTarget = period;
       }
       render({ preserveScroll: true });
     }
 
-    function triggerRewardCelebration(period, child) {
-      const childMember = memberObj(child);
-      rewardCelebration = {
-        period,
-        childId: child,
-        childName: childMember.name,
-        key: Date.now()
-      };
-      if (rewardTimerId) {
-        clearTimeout(rewardTimerId);
+    function resetRoutineChecks(period) {
+      const list = getRoutineListByPeriod(period);
+      for (const item of list) {
+        item.hamish = false;
+        item.seb = false;
       }
-      rewardTimerId = setTimeout(() => {
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function updateRoutineIcon(period, id, val) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      row.icon = (val || "").trim() || "⭐";
+      saveState(getRoutineSharedPatch());
+    }
+
+    function updateRoutineLabel(period, id, val) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      const trimmed = (val || "").trim();
+      if (trimmed) row.label = trimmed;
+      saveState(getRoutineSharedPatch());
+    }
+
+    function removeRoutineTask(period, id) {
+      if (period === "afternoon") {
+        state.afternoonRoutine = state.afternoonRoutine.filter((r) => r.id !== id);
+      } else {
+        state.morningRoutine = state.morningRoutine.filter((r) => r.id !== id);
+      }
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function toggleTaskDaily(period, id) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      if (isDailyTask(row)) {
+        row.days = [getTodayWeekdayMeta().key];
+      } else {
+        row.days = [...ALL_DAY_KEYS];
+      }
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function toggleTaskDay(period, id, dayKey) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      const cur = new Set(normalizeTaskDays(row.days));
+      if (cur.has(dayKey)) {
+        if (cur.size === 1) return;
+        cur.delete(dayKey);
+      } else {
+        cur.add(dayKey);
+      }
+      row.days = ALL_DAY_KEYS.filter((k) => cur.has(k));
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function getNewTaskAssignees(period) {
+      const box = document.getElementById(`newRoutineAssignees-${period}`);
+      const selected = [];
+      if (box?.dataset.hamish === "1") selected.push("hamish");
+      if (box?.dataset.seb === "1") selected.push("seb");
+      return selected.length ? selected : [...ALL_ASSIGNEES];
+    }
+
+    function setNewTaskAssigneePreset(period, preset) {
+      const box = document.getElementById(`newRoutineAssignees-${period}`);
+      if (!box) return;
+      if (preset === "both") {
+        box.dataset.hamish = "1";
+        box.dataset.seb = "1";
+      } else if (preset === "hamish") {
+        box.dataset.hamish = "1";
+        box.dataset.seb = "0";
+      } else if (preset === "seb") {
+        box.dataset.hamish = "0";
+        box.dataset.seb = "1";
+      }
+      syncNewTaskAssigneeButtons(period);
+    }
+
+    function toggleNewTaskAssignee(period, childId) {
+      const box = document.getElementById(`newRoutineAssignees-${period}`);
+      if (!box) return;
+      const curH = box.dataset.hamish === "1";
+      const curS = box.dataset.seb === "1";
+      if (childId === "hamish") {
+        const nextH = !curH;
+        if (!nextH && !curS) return;
+        box.dataset.hamish = nextH ? "1" : "0";
+      } else if (childId === "seb") {
+        const nextS = !curS;
+        if (!curH && !nextS) return;
+        box.dataset.seb = nextS ? "1" : "0";
+      }
+      syncNewTaskAssigneeButtons(period);
+    }
+
+    function syncNewTaskAssigneeButtons(period) {
+      const box = document.getElementById(`newRoutineAssignees-${period}`);
+      if (!box) return;
+      const hOn = box.dataset.hamish === "1";
+      const sOn = box.dataset.seb === "1";
+      const bothOn = hOn && sOn;
+
+      const bothBtn = document.getElementById(`newAssigneeBoth-${period}`);
+      const hBtn = document.getElementById(`newAssigneeHamish-${period}`);
+      const sBtn = document.getElementById(`newAssigneeSeb-${period}`);
+
+      if (bothBtn) {
+        bothBtn.className = bothOn
+          ? "px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-sky-600 border-sky-600 text-white transition"
+          : "px-2 py-1 rounded-lg border text-[11px] font-bold bg-white border-slate-300 text-slate-700 hover:bg-slate-100 transition";
+      }
+      if (hBtn) {
+        hBtn.className = hOn
+          ? "px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-emerald-100 border-emerald-400 text-emerald-950 transition"
+          : "px-2 py-1 rounded-lg border text-[11px] font-bold bg-white border-slate-200 text-slate-500 hover:bg-slate-100 transition";
+      }
+      if (sBtn) {
+        sBtn.className = sOn
+          ? "px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-amber-100 border-amber-400 text-amber-950 transition"
+          : "px-2 py-1 rounded-lg border text-[11px] font-bold bg-white border-slate-200 text-slate-500 hover:bg-slate-100 transition";
+      }
+    }
+
+    function setTaskAssigneePreset(period, id, preset) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      if (preset === "both") {
+        row.assignees = ["hamish", "seb"];
+      } else if (preset === "hamish") {
+        row.assignees = ["hamish"];
+        row.seb = false;
+      } else if (preset === "seb") {
+        row.assignees = ["seb"];
+        row.hamish = false;
+      }
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function toggleTaskAssignee(period, id, childId) {
+      const list = getRoutineListByPeriod(period);
+      const row = list.find((r) => r.id === id);
+      if (!row) return;
+      const cur = new Set(normalizeTaskAssignees(row.assignees));
+      if (cur.has(childId)) {
+        if (cur.size === 1) return;
+        cur.delete(childId);
+        row[childId] = false;
+      } else {
+        cur.add(childId);
+      }
+      row.assignees = ALL_ASSIGNEES.filter((c) => cur.has(c));
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function triggerRewardCelebration(period, childId) {
+      if (rewardCelebrationTimer) {
+        clearTimeout(rewardCelebrationTimer);
+      }
+      rewardCelebration = { period, childId };
+      rewardCelebrationTimer = setTimeout(() => {
         rewardCelebration = null;
-        rewardTimerId = null;
         render({ preserveScroll: true });
-      }, 1450);
+      }, 2800);
+    }
+
+    function renderRewardFlashOverlay(period, large) {
+      if (!rewardCelebration || rewardCelebration.period !== period) return "";
+      const child = memberObj(rewardCelebration.childId);
+      const periodLabel = period === "afternoon" ? "Afternoon" : "Morning";
+      return `
+        <div class="absolute inset-0 z-30 flex items-center justify-center p-3 bg-white/80 backdrop-blur-[2px] rounded-2xl pointer-events-none">
+          <div class="reward-pop flex items-center gap-3 px-4 py-2.5 rounded-2xl border-2 shadow-lg ${child.rewardBg}">
+            <span class="${large ? "text-3xl" : "text-2xl"} leading-none">🎉</span>
+            <div>
+              <div class="${large ? "text-base sm:text-lg" : "text-sm"} font-black leading-tight">Awesome job, ${esc(child.name)}!</div>
+              <div class="text-xs font-bold opacity-95">${periodLabel} routine complete! 🌟</div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function toggleRoutineCheck(period, id, child) {
       const list = getRoutineListByPeriod(period);
       const row = list.find((r) => r.id === id);
-      if (!row) return;
+      if (!row || !isTaskAssignedTo(row, child)) return;
 
       const todayKeyStr = getTodayWeekdayMeta().key;
-      const todaysTasks = list.filter((r) => normalizeTaskDays(r.days).includes(todayKeyStr));
+      const todaysTasks = list.filter(
+        (r) => normalizeTaskDays(r.days).includes(todayKeyStr) && isTaskAssignedTo(r, child)
+      );
       const wasAllDone = todaysTasks.length > 0 && todaysTasks.every((r) => Boolean(r[child]));
 
       row[child] = !row[child];
@@ -1220,47 +1015,6 @@
       render({ preserveScroll: true });
     }
 
-    function toggleTaskDaily(period, id) {
-      const list = getRoutineListByPeriod(period);
-      const row = list.find((r) => r.id === id);
-      if (!row) return;
-      row.days = isDailyTask(row) ? [] : [...ALL_DAY_KEYS];
-      saveState(getRoutineSharedPatch());
-      render({ preserveScroll: true });
-    }
-
-    function toggleTaskDay(period, id, dayKeyStr) {
-      const list = getRoutineListByPeriod(period);
-      const row = list.find((r) => r.id === id);
-      if (!row) return;
-      const cur = new Set(normalizeTaskDays(row.days));
-      if (cur.has(dayKeyStr)) {
-        cur.delete(dayKeyStr);
-      } else {
-        cur.add(dayKeyStr);
-      }
-      row.days = ALL_DAY_KEYS.filter((k) => cur.has(k));
-      saveState(getRoutineSharedPatch());
-      render({ preserveScroll: true });
-    }
-
-    function updateRoutineLabel(period, id, value) {
-      const list = getRoutineListByPeriod(period);
-      const row = list.find((r) => r.id === id);
-      if (!row) return;
-      row.label = value;
-      saveState(getRoutineSharedPatch());
-    }
-
-    function updateRoutineIcon(period, id, value) {
-      const list = getRoutineListByPeriod(period);
-      const row = list.find((r) => r.id === id);
-      if (!row) return;
-      row.icon = value.trim() || "⭐";
-      saveState(getRoutineSharedPatch());
-      render({ preserveScroll: true });
-    }
-
     function addRoutineTask(e, period) {
       e.preventDefault();
       const labelEl = document.getElementById(`newRoutineLabel-${period}`);
@@ -1270,12 +1024,14 @@
       if (!label) return;
       const prefix = period === "afternoon" ? "a" : "m";
       const todayKeyStr = getTodayWeekdayMeta().key;
+      const assignees = getNewTaskAssignees(period);
       const list = getRoutineListByPeriod(period);
       list.push({
         id: `${prefix}-${Date.now()}`,
         icon,
         label,
         days: [todayKeyStr],
+        assignees,
         hamish: false,
         seb: false
       });
@@ -1283,136 +1039,294 @@
       render({ preserveScroll: true });
     }
 
-    function removeRoutineTask(period, id) {
-      const list = getRoutineListByPeriod(period);
-      if (list.length <= 1) return;
-      setRoutineListByPeriod(period, list.filter((r) => r.id !== id));
-      saveState(getRoutineSharedPatch());
-      render({ preserveScroll: true });
-    }
+    function renderTopHeader() {
+      const banner = getBannerTheme();
+      const { timeStr, dateStr } = formatClockDate(new Date());
 
-    function resetRoutineChecks(period) {
-      const list = getRoutineListByPeriod(period);
-      setRoutineListByPeriod(period, list.map((r) => ({ ...r, hamish: false, seb: false })));
-      state.lastRoutineDateKey = dateKey(new Date());
-      if (rewardCelebration?.period === period) {
-        rewardCelebration = null;
-      }
-      saveState(getRoutineSharedPatch());
-      render({ preserveScroll: true });
-    }
+      const weatherPill = weatherData
+        ? `
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-white/85 border border-slate-200/80 shadow-2xs">
+            <span class="text-xl leading-none">${esc(weatherData.icon || "⛅")}</span>
+            <div class="leading-tight">
+              <div class="text-xs font-extrabold text-slate-900">${Math.round(weatherData.temp)}°C</div>
+              <div class="text-[11px] font-semibold text-slate-600">${esc(weatherData.label || "Sydney")}</div>
+            </div>
+          </div>
+        `
+        : "";
 
-    function setViewMode(mode) {
-      viewMode = mode;
-      pendingGridScrollHour = 8;
-      render();
-    }
+      const beachPalmSvg = state.showHeaderIcon
+        ? `
+          <svg class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 select-none" viewBox="4 4 56 56" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Warm sunny dot -->
+            <circle cx="46" cy="15" r="5.5" fill="#FACC15" stroke="#1E293B" stroke-width="1.5"/>
 
-    function setActiveSection(sec) {
-      activeSection = sec;
-      if (sec === "schedule") {
-        pendingGridScrollHour = 8;
-      }
-      const map = {
-        schedule: "navSchedule",
-        routines: "navRoutines",
-        shopping: "navShopping",
-        todo: "navTodo",
-        plans: "navPlans",
-        settings: "navSettings"
-      };
-      Object.entries(map).forEach(([k, id]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.className = k === sec
-          ? "relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200/80 transition"
-          : "relative flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition";
-      });
-      render();
-    }
+            <!-- Little blue sea wave peeking behind the sand -->
+            <path d="M8 46C13 43 18 47 23 44" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
 
-    function toggleMember(id) {
-      if (state.selectedMembers.includes(id)) {
-        if (state.selectedMembers.length === 1) return;
-        state.selectedMembers = state.selectedMembers.filter((m) => m !== id);
-      } else {
-        state.selectedMembers.push(id);
-      }
-      saveState();
-      render({ preserveScroll: true });
-    }
+            <!-- Curved palm trunk -->
+            <path d="M29 46C28 38 30 29 34 23" stroke="#92400E" stroke-width="4.4" stroke-linecap="round"/>
+            <path d="M29 46C28 38 30 29 34 23" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="0.1 5.5"/>
 
-    function syncBadges() {
-      const todoBadge = document.getElementById("todoBadge");
-      if (todoBadge) {
-        todoBadge.textContent = String(state.todos.filter((t) => !t.done).length);
-      }
-      const shoppingBadge = document.getElementById("shoppingBadge");
-      if (shoppingBadge) {
-        shoppingBadge.textContent = String(state.shoppingList.filter((i) => !i.done).length);
-      }
+            <!-- Playful palm fronds -->
+            <path d="M34 23C27 17 18 18 14 23C20 22 26 23 34 23Z" fill="#22C55E" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M34 23C29 13 21 11 16 14C22 15 28 18 34 23Z" fill="#4ADE80" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M34 23C40 14 48 13 53 17C47 17 41 19 34 23Z" fill="#4ADE80" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M34 23C42 19 50 21 53 27C47 25 41 24 34 23Z" fill="#22C55E" stroke="#1E293B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Sandy beach island mound -->
+            <path d="M12 52C17 44 26 42 35 42C44 42 51 45 55 52C44 54 23 54 12 52Z" fill="#FDE047" stroke="#1E293B" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        `
+        : "";
+
+      return `
+        <header id="topHeaderBanner" style="background: linear-gradient(to right, #FFFFFF 0%, ${banner.gradientEndHex} 100%); border-color: ${banner.borderColorHex};" class="border-b px-4 py-2.5 flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            ${beachPalmSvg}
+            <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900 truncate">The Warren Family</h1>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            ${weatherPill}
+
+            <div class="text-right leading-tight">
+              <div id="liveClock" class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 tabular-nums">${timeStr}</div>
+              <div id="liveDate" class="text-xs font-bold text-slate-600">${dateStr}</div>
+            </div>
+
+            <button onclick="openSettings()" title="Settings" class="w-10 h-10 rounded-2xl bg-white/85 hover:bg-white border border-slate-200/80 flex items-center justify-center text-slate-700 shadow-2xs transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+      `;
     }
 
     function renderFilterAndNavBar() {
       const members = getMembers();
       const memberBtns = members.map((m) => {
         const active = state.selectedMembers.includes(m.id);
-        const count = liveEvents.filter((e) => e.memberId === m.id).length;
         return `
           <button onclick="toggleMember('${m.id}')" class="flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold transition ${
             active ? m.pill : "bg-slate-100 border-slate-200 text-slate-400 opacity-65"
           }">
             <span class="w-2 h-2 rounded-full ${m.dot}"></span>
             <span>${m.name}</span>
-            <span class="px-1.5 py-0.2 rounded-full bg-white/80 text-slate-700 text-[10px]">${count}</span>
           </button>
         `;
       }).join("");
 
-      const navLeft = `
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-            <button onclick="shiftWindowByDays(-7)" title="Previous week (-7 days)" class="px-2 h-7 rounded-lg hover:bg-white font-bold text-slate-700 text-xs tracking-tighter">&laquo;</button>
-            <button onclick="shiftWindowByDays(-1)" title="Previous day (-1 day)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&lsaquo;</button>
-            <button onclick="goToday()" class="px-2.5 h-7 rounded-lg hover:bg-white text-xs font-bold text-slate-800">Today</button>
-            <button onclick="shiftWindowByDays(1)" title="Next day (+1 day)" class="w-7 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&rsaquo;</button>
-            <button onclick="shiftWindowByDays(7)" title="Next week (+7 days)" class="px-2 h-7 rounded-lg hover:bg-white font-bold text-slate-700 text-xs tracking-tighter">&raquo;</button>
-          </div>
+      const viewToggle = `
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+          <button onclick="setViewMode('schedule')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${
+            state.viewMode === "schedule" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+          }">Schedule</button>
+          <button onclick="setViewMode('routine')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition ${
+            state.viewMode === "routine" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+          }">Routine</button>
         </div>
       `;
 
+      const scheduleControls = state.viewMode === "schedule"
+        ? `
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+            ${[1, 3, 7].map((span) => `
+              <button onclick="setScheduleSpan(${span})" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${
+                state.scheduleSpan === span ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+              }">${span === 1 ? "1d" : span === 3 ? "3d" : "7d"}</button>
+            `).join("")}
+          </div>
+
+          <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+            <button onclick="setScheduleLayout('grid')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${
+              state.scheduleLayout === "grid" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            }">Grid</button>
+            <button onclick="setScheduleLayout('list')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${
+              state.scheduleLayout === "list" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+            }">List</button>
+          </div>
+
+          ${state.scheduleLayout === "grid" ? `
+            <div class="hidden md:inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+              <button onclick="setGridDensity('comfortable')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${
+                state.gridDensity === "comfortable" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+              }">Standard</button>
+              <button onclick="setGridDensity('compressed')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${
+                state.gridDensity === "compressed" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+              }">Compact</button>
+            </div>
+          ` : ""}
+
+          <div class="inline-flex items-center rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+            <button onclick="shiftDays(-7)" title="Back 7 days" class="px-2 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white transition">&laquo;</button>
+            <button onclick="shiftDays(-1)" title="Back 1 day" class="px-2 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white transition">&lsaquo;</button>
+            <button onclick="resetToday()" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${
+              state.dayOffset === 0 ? "bg-white text-sky-700 shadow-2xs" : "text-slate-700 hover:bg-white"
+            } transition">Today</button>
+            <button onclick="shiftDays(1)" title="Forward 1 day" class="px-2 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white transition">&rsaquo;</button>
+            <button onclick="shiftDays(7)" title="Forward 7 days" class="px-2 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:bg-white transition">&raquo;</button>
+          </div>
+        `
+        : "";
+
       return `
-        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5 py-0.5 shrink-0">
-          ${navLeft}
+        <div class="bg-white border-b border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="flex flex-wrap items-center gap-1.5">
-            ${memberBtns}
+            ${state.viewMode === "schedule" ? memberBtns : `<span class="text-xs font-bold text-slate-500">Daily Habits &amp; Checklists</span>`}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            ${scheduleControls}
+            ${viewToggle}
+            <button onclick="refreshAllFeeds()" title="${esc(lastSyncText)}" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+              ${loadingFeeds ? "Syncing…" : "↻"}
+            </button>
           </div>
         </div>
       `;
     }
 
-    function memberObj(id) {
-      const members = getMembers();
-      return members.find((m) => m.id === id) || members[0];
-    }
+    function renderSchedule() {
+      const days = getVisibleDays();
+      const todayStr = dateKey(new Date());
+      const colGridClass =
+        days.length === 1
+          ? "grid-cols-1"
+          : days.length === 3
+          ? "grid-cols-3"
+          : "grid-cols-7";
 
-    function fmtRange(ev) {
-      if (ev.allDay) return "All day";
-      const opts = { hour: "numeric", minute: "2-digit" };
-      return `${new Date(ev.start).toLocaleTimeString([], opts)}–${new Date(ev.end || ev.start).toLocaleTimeString([], opts)}`;
-    }
+      const dayHeaders = days.map((d) => {
+        const isToday = dateKey(d) === todayStr;
+        const label = d.toLocaleDateString([], {
+          weekday: days.length === 7 ? "short" : "short",
+          month: "short",
+          day: "numeric"
+        });
+        return `
+          <div class="px-2 py-1.5 text-center border-r last:border-r-0 border-slate-200/80 ${
+            isToday ? "bg-sky-50/90 text-sky-900" : "bg-white text-slate-800"
+          }">
+            <div class="text-xs sm:text-sm font-extrabold truncate">${label}</div>
+          </div>
+        `;
+      }).join("");
 
-    function renderRewardFlashOverlay(period, large = false) {
-      if (!rewardCelebration || rewardCelebration.period !== period) return "";
-      const childMember = memberObj(rewardCelebration.childId);
-      const badgeStyle = childMember.rewardBg || "bg-emerald-500 text-white border-emerald-100";
+      const allDayRow = days.map((d) => {
+        const allDayEvs = getEventsForDay(d).filter((e) => e.allDay);
+        return `
+          <div class="p-1.5 border-r last:border-r-0 border-slate-200/80 flex flex-col gap-1 min-h-[34px] bg-slate-50/60">
+            ${allDayEvs.map((ev) => {
+              const m = memberObj(ev.memberId);
+              return `
+                <div class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold truncate ${m.pill}">
+                  ${esc(ev.title)}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }).join("");
+
+      if (state.scheduleLayout === "list") {
+        return `
+          <div class="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="grid ${colGridClass} border-b border-slate-200 shrink-0">${dayHeaders}</div>
+            <div class="flex-1 min-h-0 overflow-y-auto smooth-scroll grid ${colGridClass} divide-x divide-slate-200">
+              ${days.map((d) => {
+                const dayEvs = getEventsForDay(d);
+                return `
+                  <div class="p-2 flex flex-col gap-2 min-w-0">
+                    ${dayEvs.length === 0
+                      ? `<div class="text-xs text-slate-400 text-center py-6">No events</div>`
+                      : dayEvs.map((ev) => {
+                          const m = memberObj(ev.memberId);
+                          return `
+                            <div class="rounded-xl border border-l-4 p-2 ${m.card} shadow-2xs">
+                              <div class="flex items-start justify-between gap-1.5">
+                                <div class="min-w-0 flex-1">
+                                  <div class="text-xs font-extrabold whitespace-normal break-words leading-snug">${esc(ev.title)}</div>
+                                  <div class="text-[11px] font-semibold opacity-85 mt-0.5">${ev.allDay ? "All day" : fmtRange(ev)}</div>
+                                  ${ev.location ? `<div class="text-[10px] opacity-75 truncate mt-0.5">${esc(ev.location)}</div>` : ""}
+                                </div>
+                                <span class="w-4 h-4 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
+                              </div>
+                            </div>
+                          `;
+                        }).join("")}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      const isCompressed = state.gridDensity === "compressed";
+      const hourH = isCompressed ? 32 : 48;
+      const hours = Array.from({ length: 24 }, (_, i) => i);
+      const gridH = 24 * hourH;
+
       return `
-        <div key="${rewardCelebration.key}" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-slate-900/10 backdrop-blur-[1px]">
-          <div class="reward-flash flex flex-col items-center gap-1 rounded-3xl px-5 py-3.5 shadow-xl border-2 ${badgeStyle}">
-            <svg class="${large ? "w-14 h-14" : "w-10 h-10"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            <span class="${large ? "text-base" : "text-xs"} font-extrabold tracking-tight">${esc(rewardCelebration.childName)} All Done!</span>
+        <div class="flex-1 min-h-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="grid grid-cols-[46px_1fr] border-b border-slate-200 shrink-0">
+            <div class="bg-white border-r border-slate-200"></div>
+            <div class="grid ${colGridClass}">${dayHeaders}</div>
+          </div>
+
+          <div class="grid grid-cols-[46px_1fr] border-b border-slate-200 shrink-0">
+            <div class="px-1 py-1.5 text-[10px] font-bold text-slate-400 text-right border-r border-slate-200 bg-slate-50/60">All day</div>
+            <div class="grid ${colGridClass}">${allDayRow}</div>
+          </div>
+
+          <div id="timeGridScroll" class="flex-1 min-h-0 overflow-y-auto smooth-scroll">
+            <div class="grid grid-cols-[46px_1fr]" style="height:${gridH}px">
+              <div class="relative border-r border-slate-200 bg-slate-50/40 select-none">
+                ${hours.map((h) => {
+                  const label = h === 0 ? "" : h < 12 ? `${h}am` : h === 12 ? "12pm" : `${h - 12}pm`;
+                  return `<div style="top:${h * hourH - 7}px" class="absolute right-1.5 text-[10px] font-bold text-slate-400">${label}</div>`;
+                }).join("")}
+              </div>
+
+              <div class="grid ${colGridClass} gap-1.5 p-1.5">
+                ${days.map((d) => {
+                  const timed = getEventsForDay(d).filter((e) => !e.allDay);
+                  const laidOut = layoutTimedEvents(timed);
+                  return `
+                    <div class="relative rounded-xl bg-slate-50/50 border border-slate-200/70" style="height:${gridH}px">
+                      ${hours.map((h) => `<div style="top:${h * hourH}px" class="absolute inset-x-0 border-t border-slate-200/70"></div>`).join("")}
+                      ${laidOut.map(({ ev, col, cols }) => {
+                        const m = memberObj(ev.memberId);
+                        const s = new Date(ev.start);
+                        const e = new Date(ev.end || ev.start);
+                        const sDec = Math.max(0, s.getHours() + s.getMinutes() / 60);
+                        const eDec = Math.min(24, Math.max(sDec + 0.5, e.getHours() + e.getMinutes() / 60));
+                        const topPx = sDec * hourH;
+                        const minH = isCompressed ? Math.max(18, (eDec - sDec) * hourH) : Math.max(36, (eDec - sDec) * hourH);
+                        const widthPct = 100 / cols;
+                        const leftPct = col * widthPct;
+
+                        return `
+                          <div style="top:${topPx}px;min-height:${minH}px;left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px)" class="absolute z-10 hover:z-20 rounded-lg border border-l-4 px-1.5 py-0.5 ${m.card} shadow-2xs overflow-hidden">
+                            <div class="flex items-start justify-between gap-1">
+                              <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-extrabold whitespace-normal break-words leading-tight">${esc(ev.title)}</div>
+                                ${isCompressed ? "" : `<div class="text-[11px] opacity-85 whitespace-normal break-words leading-snug mt-0.5">${fmtRange(ev)}</div>`}
+                              </div>
+                              <span class="w-3.5 h-3.5 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
+                            </div>
+                          </div>
+                        `;
+                      }).join("")}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
           </div>
         </div>
       `;
@@ -1426,8 +1340,8 @@
         : `Morning Routine · ${todayMeta.label}`;
       const subBadge = isAfternoon ? "Evening" : "Morning";
       const placeholder = isAfternoon
-        ? "New afternoon task for Hamish & Seb…"
-        : "New morning task for Hamish & Seb…";
+        ? "New afternoon task…"
+        : "New morning task…";
       const isEditingThis = editingRoutine && (!large || editingRoutineTarget === period);
       const list = getRoutineListByPeriod(period);
       const visibleList = isEditingThis
@@ -1464,10 +1378,18 @@
           </div>
 
           ${isEditingThis ? `
-            <form onsubmit="addRoutineTask(event, '${period}')" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
-              <input id="newRoutineIcon-${period}" type="text" maxlength="4" placeholder="⭐" class="w-12 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-center" />
-              <input id="newRoutineLabel-${period}" type="text" placeholder="${esc(placeholder)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-              <button class="px-3.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">Add Task</button>
+            <form onsubmit="addRoutineTask(event, '${period}')" class="flex flex-col gap-2 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input id="newRoutineIcon-${period}" type="text" maxlength="4" placeholder="⭐" class="w-12 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-center" />
+                <input id="newRoutineLabel-${period}" type="text" placeholder="${esc(placeholder)}" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                <button class="px-3.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">Add Task</button>
+              </div>
+              <div id="newRoutineAssignees-${period}" data-hamish="1" data-seb="1" class="flex flex-wrap items-center gap-1.5 px-0.5">
+                <span class="text-[11px] font-bold text-slate-500 mr-0.5">For:</span>
+                <button id="newAssigneeBoth-${period}" type="button" onclick="setNewTaskAssigneePreset('${period}', 'both')" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-sky-600 border-sky-600 text-white transition">Both</button>
+                <button id="newAssigneeHamish-${period}" type="button" onclick="toggleNewTaskAssignee('${period}', 'hamish')" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-emerald-100 border-emerald-400 text-emerald-950 transition">Hamish</button>
+                <button id="newAssigneeSeb-${period}" type="button" onclick="toggleNewTaskAssignee('${period}', 'seb')" class="px-2 py-1 rounded-lg border text-[11px] font-extrabold bg-amber-100 border-amber-400 text-amber-950 transition">Seb</button>
+              </div>
             </form>
           ` : ""}
 
@@ -1477,6 +1399,10 @@
               : visibleList.map((r) => {
                   const taskDays = normalizeTaskDays(r.days);
                   const daily = isDailyTask(r);
+                  const assignees = normalizeTaskAssignees(r.assignees);
+                  const showHamish = assignees.includes("hamish");
+                  const showSeb = assignees.includes("seb");
+                  const bothAssigned = showHamish && showSeb;
                   return `
                     <div class="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 ${large ? "px-4 py-3" : "px-2.5 py-1.5"}">
                       ${isEditingThis ? `
@@ -1485,6 +1411,36 @@
                             <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${period}', '${r.id}', this.value)" class="w-9 rounded-lg border border-slate-300 bg-white px-1 py-0.5 text-sm text-center shrink-0" />
                             <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${period}', '${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
                             <button onclick="removeRoutineTask('${period}', '${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-slate-400 mr-0.5">For:</span>
+                            <button
+                              type="button"
+                              onclick="setTaskAssigneePreset('${period}', '${r.id}', 'both')"
+                              class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold transition ${
+                                bothAssigned
+                                  ? "bg-sky-600 border-sky-600 text-white"
+                                  : "bg-white border-slate-300 text-slate-700 hover:bg-slate-100"
+                              }"
+                            >Both</button>
+                            <button
+                              type="button"
+                              onclick="toggleTaskAssignee('${period}', '${r.id}', 'hamish')"
+                              class="px-2 py-0.5 rounded-md border text-[10px] font-bold transition ${
+                                showHamish
+                                  ? "bg-emerald-100 border-emerald-400 text-emerald-950"
+                                  : "bg-white border-slate-200 text-slate-500 hover:bg-slate-100"
+                              }"
+                            >Hamish</button>
+                            <button
+                              type="button"
+                              onclick="toggleTaskAssignee('${period}', '${r.id}', 'seb')"
+                              class="px-2 py-0.5 rounded-md border text-[10px] font-bold transition ${
+                                showSeb
+                                  ? "bg-amber-100 border-amber-400 text-amber-950"
+                                  : "bg-white border-slate-200 text-slate-500 hover:bg-slate-100"
+                              }"
+                            >Seb</button>
                           </div>
                           <div class="flex flex-wrap items-center gap-1">
                             <button
@@ -1518,12 +1474,16 @@
                           <span class="${large ? "text-base" : "text-xs"} font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
                         </div>
                         <div class="flex items-center ${large ? "gap-2" : "gap-1.5"} shrink-0">
-                          <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'hamish')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
-                            r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
-                          }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
-                          <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'seb')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
-                            r.seb ? sebMember.checkActive : sebMember.checkIdle
-                          }">${r.seb ? "✓ Seb" : "Seb"}</button>
+                          ${showHamish ? `
+                            <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'hamish')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
+                              r.hamish ? hamishMember.checkActive : hamishMember.checkIdle
+                            }">${r.hamish ? "✓ Hamish" : "Hamish"}</button>
+                          ` : ""}
+                          ${showSeb ? `
+                            <button onclick="toggleRoutineCheck('${period}', '${r.id}', 'seb')" class="${large ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm" : "px-2.5 py-1 rounded-lg text-[11px]"} border font-bold transition ${
+                              r.seb ? sebMember.checkActive : sebMember.checkIdle
+                            }">${r.seb ? "✓ Seb" : "Seb"}</button>
+                          ` : ""}
                         </div>
                       `}
                     </div>
@@ -1534,595 +1494,171 @@
       `;
     }
 
-    function renderDedicatedRoutines() {
-      const todayMeta = getTodayWeekdayMeta();
-      document.getElementById("mainContent").innerHTML = `
-        <div class="flex items-center justify-between gap-2 px-0.5 pt-0.5 shrink-0">
-          <h2 class="text-lg font-extrabold text-slate-900">Family Routines · ${todayMeta.label}</h2>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
-          ${renderRoutineCard("morning", { large: true })}
-          ${renderRoutineCard("afternoon", { large: true })}
-        </div>
-      `;
-    }
-
-    function applyGridScrollPosition(hourH, savedScrollTop = null, preserveScroll = false) {
-      if (viewMode !== "grid") return;
-      const scroller = document.getElementById("timeGridScrollPane");
-      if (!scroller) return;
-
-      const targetHour = pendingGridScrollHour;
-      const shouldAnchorHour = targetHour !== null;
-      if (shouldAnchorHour) {
-        pendingGridScrollHour = null;
-      }
-
-      const runScroll = () => {
-        const el = document.getElementById("timeGridScrollPane");
-        if (!el) return;
-
-        const prevBehavior = el.style.scrollBehavior;
-        el.style.scrollBehavior = "auto";
-
-        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
-        if (shouldAnchorHour) {
-          const desired = Math.max(0, targetHour * hourH);
-          el.scrollTop = Math.min(desired, maxScroll);
-          if (el.scrollTop === 0 && desired > 0 && maxScroll > 0) {
-            pendingGridScrollHour = targetHour;
-            requestAnimationFrame(() => {
-              const retryEl = document.getElementById("timeGridScrollPane");
-              if (retryEl && pendingGridScrollHour !== null) {
-                pendingGridScrollHour = null;
-                const retryMax = Math.max(0, retryEl.scrollHeight - retryEl.clientHeight);
-                retryEl.scrollTop = Math.min(desired, retryMax);
-              }
-            });
-          }
-        } else if (preserveScroll && typeof savedScrollTop === "number") {
-          el.scrollTop = Math.min(savedScrollTop, maxScroll);
-        }
-
-        el.style.scrollBehavior = prevBehavior;
-      };
-
-      runScroll();
-      if (shouldAnchorHour) {
-        requestAnimationFrame(runScroll);
-      }
-    }
-
-    function renderSchedule({ preserveScroll = false } = {}) {
-      const mainEl = document.getElementById("mainContent");
-      if (!mainEl) return;
-
-      const prevScroller = document.getElementById("timeGridScrollPane");
-      const savedScrollTop = prevScroller ? prevScroller.scrollTop : 0;
-
-      const days = getVisibleDays();
-      const todayKey = dateKey(new Date());
-      const colCount = days.length;
-      const routineOpen = state.routineMode !== "off";
-      const isCompressed = gridScaleMode === "compress";
-      const panelHeightClass = routineOpen
-        ? "max-h-[calc(100vh-460px)] min-h-[170px]"
-        : "max-h-[calc(100vh-195px)] min-h-[260px]";
-
-      let calendarBody = "";
-      let computedHourH = 0;
-
-      if (viewMode === "list") {
-        calendarBody = `
-          <div class="smooth-scroll overflow-auto flex-1 ${panelHeightClass} rounded-2xl transition-[max-height] duration-200">
-            <div class="grid gap-3 h-full min-h-[340px]" style="grid-template-columns: repeat(${colCount}, minmax(180px, 1fr))">
-              ${days.map((d) => {
-                const k = dateKey(d);
-                const isToday = k === todayKey;
-                const events = getEventsForDay(d);
-                return `
-                  <section class="bg-white rounded-2xl border ${isToday ? "border-sky-400" : "border-slate-200"} flex flex-col min-h-[340px] shadow-2xs">
-                    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur rounded-t-2xl px-2.5 py-2 border-b border-slate-100">
-                      <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
-                        <span class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
-                        ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
-                      </div>
-                      ${renderOfficeTogglePair(d)}
-                    </div>
-
-                    <div class="p-2.5 flex flex-col gap-2 flex-1">
-                      ${events.length === 0
-                        ? '<div class="flex-1 rounded-xl border border-dashed border-slate-200/80 flex items-center justify-center text-xs text-slate-400">No events scheduled</div>'
-                        : events.map((ev) => {
-                            const m = memberObj(ev.memberId);
-                            return `
-                              <div class="rounded-xl border p-2.5 ${m.card}">
-                                <div class="flex items-start justify-between gap-1.5">
-                                  <span class="text-xs font-extrabold whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
-                                  <span class="w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
-                                </div>
-                                <div class="text-[11px] opacity-85 mt-1 whitespace-normal break-words leading-snug">${fmtRange(ev)}</div>
-                              </div>
-                            `;
-                          }).join("")}
-                    </div>
-                  </section>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      } else {
-        const startHour = 0;
-        const endHour = 24;
-        const totalHours = endHour - startHour;
-        const hours = Array.from({ length: totalHours }, (_, i) => startHour + i);
-
-        const baseViewportPx = Math.max(320, window.innerHeight - 315);
-        const hourH = isCompressed
-          ? Math.max(26, Math.floor(baseViewportPx / 12))
-          : Math.max(48, Math.floor(baseViewportPx / 9));
-        computedHourH = hourH;
-        const gridH = totalHours * hourH;
-
-        calendarBody = `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col flex-1 ${panelHeightClass} overflow-hidden transition-[max-height] duration-200">
-            <div class="overflow-x-auto shrink-0">
-              <div class="min-w-[820px]">
-                <div id="timeGridStickyHeader" class="bg-white/95 backdrop-blur border-b border-slate-200 px-3 pt-2 pb-1.5 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
-                  <div class="text-[10px] font-bold uppercase text-slate-400 self-end pb-0.5">Time</div>
-                  ${days.map((d) => {
-                    const isToday = dateKey(d) === todayKey;
-                    return `
-                      <div class="px-0.5 min-w-0">
-                        <div class="flex items-center gap-1 flex-nowrap min-w-0">
-                          <span class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-tight truncate">${d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
-                          ${isToday ? '<span class="px-1 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-extrabold uppercase tracking-tight shrink-0 leading-none">Today</span>' : ""}
-                        </div>
-                        ${renderOfficeTogglePair(d)}
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
-
-                <div class="border-b border-slate-200 bg-slate-50/70 px-3 py-1 grid gap-2 items-start" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
-                  <div class="text-[10px] font-bold uppercase text-slate-400 pt-1">All Day</div>
-                  ${days.map((d) => {
-                    const allDayEvs = getEventsForDay(d).filter((e) => e.allDay);
-                    return `
-                      <div class="flex flex-col gap-1 min-h-[22px] px-0.5">
-                        ${allDayEvs.map((ev) => {
-                          const m = memberObj(ev.memberId);
-                          return `
-                            <div class="rounded-lg border px-2 py-0.5 text-[11px] font-bold flex items-start justify-between gap-1 ${m.card}">
-                              <span class="whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
-                              <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${m.badgeBg}">${m.badge}</span>
-                            </div>
-                          `;
-                        }).join("")}
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
-              </div>
-            </div>
-
-            <div id="timeGridScrollPane" class="smooth-scroll overflow-auto flex-1 min-h-0">
-              <div class="min-w-[820px] px-3 py-1 grid gap-2" style="grid-template-columns: 60px repeat(${colCount}, minmax(0, 1fr))">
-                <div class="relative" style="height:${gridH}px">
-                  ${hours.map((h) => {
-                    const top = h * hourH;
-                    const lbl = new Date(2026, 0, 1, h, 0).toLocaleTimeString([], { hour: "numeric" });
-                    return `<div style="top:${top + 2}px" class="absolute right-2 text-[10px] font-medium text-slate-400 leading-none">${lbl}</div>`;
-                  }).join("")}
-                </div>
-
-                ${days.map((d) => {
-                  const timed = getEventsForDay(d).filter((e) => !e.allDay);
-                  const laidOut = layoutTimedEvents(timed);
-                  return `
-                    <div class="relative rounded-xl bg-slate-50/50 border border-slate-200/70" style="height:${gridH}px">
-                      ${hours.map((h) => `<div style="top:${h * hourH}px" class="absolute inset-x-0 border-t border-slate-200/70"></div>`).join("")}
-                      ${laidOut.map(({ ev, col, cols }) => {
-                        const m = memberObj(ev.memberId);
-                        const s = new Date(ev.start);
-                        const e = new Date(ev.end || ev.start);
-                        const sDec = Math.max(0, s.getHours() + s.getMinutes() / 60);
-                        const eDec = Math.min(24, Math.max(sDec + 0.5, e.getHours() + e.getMinutes() / 60));
-                        const topPx = sDec * hourH;
-                        const minH = isCompressed ? Math.max(18, (eDec - sDec) * hourH) : Math.max(36, (eDec - sDec) * hourH);
-                        const widthPct = 100 / cols;
-                        const leftPct = col * widthPct;
-
-                        return `
-                          <div style="top:${topPx}px;min-height:${minH}px;left:calc(${leftPct}% + 3px);width:calc(${widthPct}% - 6px)" class="absolute z-10 hover:z-20 rounded-lg border border-l-4 px-1.5 py-0.5 ${m.card} shadow-2xs overflow-hidden">
-                            <div class="flex items-start justify-between gap-1">
-                              <div class="min-w-0 flex-1">
-                                <div class="text-[11px] font-extrabold whitespace-normal break-words leading-tight">${esc(ev.title)}</div>
-                                ${isCompressed ? "" : `<div class="text-[11px] opacity-85 whitespace-normal break-words leading-snug mt-0.5">${fmtRange(ev)}</div>`}
-                              </div>
-                              <span class="w-3.5 h-3.5 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
-                            </div>
-                          </div>
-                        `;
-                      }).join("")}
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      const routineLabel =
-        state.routineMode === "morning"
-          ? "Routine: Morning"
-          : state.routineMode === "afternoon"
-            ? "Routine: Afternoon"
-            : "Routine: Off";
-
-      const scaleToggleBtn = viewMode === "grid"
-        ? `
-          <button onclick="toggleGridScaleMode()" title="Toggle between Compressed (8am-8pm framed, scrollable) and Full height time grid" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-            isCompressed ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            ${isCompressed ? "Compress" : "Full"}
-          </button>
-        `
-        : "";
-
-      const weekendToggleBtn = `
-        <button onclick="toggleWeekend()" class="h-8 px-3 rounded-xl border text-xs font-bold transition ${
-          state.showWeekend ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-        }">
-          ${state.showWeekend ? "Weekend: On" : "Weekend: Off"}
-        </button>
-      `;
-
-      const bottomToolbar = `
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3.5 py-2 shadow-2xs shrink-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
-              <button onclick="setViewMode('list')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "list" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">List Cards</button>
-              <button onclick="setViewMode('grid')" class="px-3.5 h-8 rounded-lg text-xs font-bold transition ${viewMode === "grid" ? "bg-sky-100 text-sky-950 shadow-2xs" : "text-slate-700"}">Time Grid</button>
-            </div>
-            ${scaleToggleBtn}
-            ${weekendToggleBtn}
-          </div>
-
-          <button onclick="cycleRoutineMode()" title="Cycle between Off, Morning, and Afternoon routine" class="flex items-center gap-2 h-8 px-3.5 rounded-xl border text-xs font-bold transition ${
-            routineOpen ? "bg-sky-50 border-sky-300 text-sky-900" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-          }">
-            <span>${routineLabel}</span>
-          </button>
-        </div>
-      `;
-
-      const drawerHtml = state.routineMode === "off" ? "" : renderRoutineCard(state.routineMode, { large: false });
-
-      mainEl.innerHTML =
-        renderFilterAndNavBar() +
-        calendarBody +
-        drawerHtml +
-        bottomToolbar;
-
-      if (viewMode === "grid") {
-        applyGridScrollPosition(computedHourH, savedScrollTop, preserveScroll);
-      }
-    }
-
-    function renderShopping() {
-      const hasDone = state.shoppingList.some((i) => i.done);
-      document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-extrabold text-slate-900">Shopping List</h2>
-            ${hasDone ? `<button onclick="clearCheckedShopping()" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Clear Checked</button>` : ""}
-          </div>
-          <form onsubmit="addShoppingItem(event)" class="flex gap-2">
-            <input id="shoppingInput" type="text" placeholder="Add item to shopping list…" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Add</button>
-          </form>
-          <ul class="divide-y divide-slate-100">
-            ${state.shoppingList.length === 0
-              ? `<li class="py-6 text-center text-sm text-slate-400">Your shopping list is empty.</li>`
-              : state.shoppingList.map((item) => `
-                <li class="py-2.5 flex items-center justify-between gap-3">
-                  <button onclick="toggleShoppingItem('${item.id}')" class="flex items-center gap-2.5 text-left flex-1">
-                    <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold ${item.done ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300"}">${item.done ? "✓" : ""}</span>
-                    <span class="text-sm ${item.done ? "line-through text-slate-400" : "text-slate-800"}">${esc(item.text)}</span>
-                  </button>
-                  <button onclick="delShoppingItem('${item.id}')" class="text-xs text-slate-400 hover:text-rose-600">Remove</button>
-                </li>
-              `).join("")}
-          </ul>
-        </section>
-      `;
-    }
-
-    function addShoppingItem(e) {
-      e.preventDefault();
-      const v = (document.getElementById("shoppingInput")?.value || "").trim();
-      if (!v) return;
-      state.shoppingList.unshift({ id: `s-${Date.now()}`, text: v, done: false });
-      saveState({ shoppingList: state.shoppingList });
-      render({ preserveScroll: true });
-    }
-
-    function toggleShoppingItem(id) {
-      const it = state.shoppingList.find((t) => t.id === id);
-      if (!it) return;
-      it.done = !it.done;
-      saveState({ shoppingList: state.shoppingList });
-      render({ preserveScroll: true });
-    }
-
-    function delShoppingItem(id) {
-      state.shoppingList = state.shoppingList.filter((t) => t.id !== id);
-      saveState({ shoppingList: state.shoppingList });
-      render({ preserveScroll: true });
-    }
-
-    function clearCheckedShopping() {
-      state.shoppingList = state.shoppingList.filter((t) => !t.done);
-      saveState({ shoppingList: state.shoppingList });
-      render({ preserveScroll: true });
-    }
-
-    function renderTodo() {
-      document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
-          <h2 class="text-base font-extrabold text-slate-900">To-Do</h2>
-          <form onsubmit="addTodo(event)" class="flex gap-2">
-            <input id="todoInput" type="text" placeholder="Add task…" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Add</button>
-          </form>
-          <ul class="divide-y divide-slate-100">
-            ${state.todos.map((t) => `
-              <li class="py-2.5 flex items-center justify-between gap-3">
-                <button onclick="toggleTodo('${t.id}')" class="flex items-center gap-2.5 text-left flex-1">
-                  <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold ${t.done ? "bg-sky-600 border-sky-600 text-white" : "border-slate-300"}">${t.done ? "✓" : ""}</span>
-                  <span class="text-sm ${t.done ? "line-through text-slate-400" : "text-slate-800"}">${esc(t.text)}</span>
-                </button>
-                <button onclick="delTodo('${t.id}')" class="text-xs text-slate-400 hover:text-rose-600">Remove</button>
-              </li>
-            `).join("")}
-          </ul>
-        </section>
-      `;
-    }
-
-    function addTodo(e) {
-      e.preventDefault();
-      const v = (document.getElementById("todoInput")?.value || "").trim();
-      if (!v) return;
-      state.todos.unshift({ id: String(Date.now()), text: v, done: false });
-      saveState({ todos: state.todos });
-      render({ preserveScroll: true });
-    }
-
-    function toggleTodo(id) {
-      const it = state.todos.find((t) => t.id === id);
-      if (!it) return;
-      it.done = !it.done;
-      saveState({ todos: state.todos });
-      render({ preserveScroll: true });
-    }
-
-    function delTodo(id) {
-      state.todos = state.todos.filter((t) => t.id !== id);
-      saveState({ todos: state.todos });
-      render({ preserveScroll: true });
-    }
-
-    function renderPlans() {
-      document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
-          <h2 class="text-base font-extrabold text-slate-900">Plans</h2>
-          <form onsubmit="addPlan(event)" class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="planTitle" type="text" placeholder="Plan title…" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="planNotes" type="text" placeholder="Details…" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Add Plan</button>
-          </form>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${state.plans.map((p) => `
-              <div class="rounded-xl border border-slate-200 p-3.5 flex items-start justify-between gap-2">
-                <div>
-                  <div class="text-sm font-extrabold text-slate-900">${esc(p.title)}</div>
-                  <div class="text-xs text-slate-500 mt-0.5">${esc(p.notes || "")}</div>
-                </div>
-                <button onclick="delPlan('${p.id}')" class="text-xs text-slate-400 hover:text-rose-600">Remove</button>
-              </div>
-            `).join("")}
-          </div>
-        </section>
-      `;
-    }
-
-    function addPlan(e) {
-      e.preventDefault();
-      const title = (document.getElementById("planTitle")?.value || "").trim();
-      const notes = (document.getElementById("planNotes")?.value || "").trim();
-      if (!title) return;
-      state.plans.unshift({ id: String(Date.now()), title, notes });
-      saveState({ plans: state.plans });
-      render({ preserveScroll: true });
-    }
-
-    function delPlan(id) {
-      state.plans = state.plans.filter((p) => p.id !== id);
-      saveState({ plans: state.plans });
-      render({ preserveScroll: true });
-    }
-
-    function renderSettings() {
+    function renderSettingsModal() {
+      if (!settingsOpen) return "";
       const members = getMembers();
-      const colorKeys = Object.keys(COLOR_THEMES);
 
-      const activeBannerObj = BANNER_OPTIONS.find((b) => b.key === state.bannerColor) || BANNER_OPTIONS[0];
-      const bannerSwatches = BANNER_OPTIONS.map((opt) => {
-        const selected = state.bannerColor === opt.key;
-        return `
-          <button
-            onclick="setBannerColor('${opt.key}')"
-            title="${opt.label}"
-            aria-label="Top banner ${opt.label}"
-            class="w-6 h-6 rounded-full ${opt.swatch} transition flex items-center justify-center ${
-              selected ? "ring-2 ring-offset-2 ring-slate-900 scale-105" : "opacity-80 hover:opacity-100"
-            }"
-          ></button>
-        `;
-      }).join("");
+      return `
+        <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Calendar &amp; Appearance Settings</h2>
+                <p class="text-xs text-slate-500">Syncs automatically across your devices</p>
+              </div>
+              <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">✕</button>
+            </div>
 
-      const memberColorRows = members.map((m) => `
-        <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-slate-100">
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full ${m.dot}"></span>
-            <span class="text-sm font-bold text-slate-900">${esc(m.name)}</span>
-            <span class="text-xs text-slate-400">(${esc(COLOR_THEMES[m.color]?.label || m.color)})</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${colorKeys.map((ck) => {
-              const ct = COLOR_THEMES[ck];
-              const selected = m.color === ck;
-              return `
-                <button
-                  onclick="setMemberColor('${m.id}', '${ck}')"
-                  title="${ct.label}"
-                  aria-label="${m.name} ${ct.label}"
-                  class="w-6 h-6 rounded-full ${ct.swatch} transition flex items-center justify-center ${
-                    selected ? "ring-2 ring-offset-2 ring-slate-900 scale-105" : "opacity-75 hover:opacity-100"
-                  }"
-                ></button>
-              `;
-            }).join("")}
+            <form onsubmit="saveFeedSettings(event)" class="p-5 overflow-y-auto smooth-scroll flex flex-col gap-5">
+              <!-- Top Banner Appearance -->
+              <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Top Banner Colour &amp; Logo</div>
+                    <div class="text-xs text-slate-500">Gradient fades from white on the left to your chosen tint</div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                    <input type="checkbox" ${state.showHeaderIcon ? "checked" : ""} onchange="setShowHeaderIcon(this.checked)" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500" />
+                    <span>Show Beach &amp; Palm logo</span>
+                  </label>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  ${Object.entries(COLOR_THEMES).map(([key, theme]) => `
+                    <button
+                      type="button"
+                      onclick="setBannerColor('${key}')"
+                      title="${theme.label}"
+                      class="w-7 h-7 rounded-full ${theme.swatch} transition ${
+                        state.bannerColor === key ? "ring-2 ring-offset-2 ring-slate-900 scale-110" : "opacity-80 hover:opacity-100"
+                      }"
+                    ></button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <!-- Family Calendars & Member Colours -->
+              <div class="flex flex-col gap-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Apple / iCal Secret Links &amp; Colours</div>
+                ${members.map((m) => `
+                  <div class="rounded-2xl border border-slate-200 p-3 flex flex-col gap-2 bg-white">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center ${m.badgeBg}">${m.badge}</span>
+                        <span class="text-sm font-extrabold text-slate-900">${m.name}</span>
+                        ${feedErrors[m.id] ? `<span class="text-[11px] font-bold text-rose-600">(${esc(feedErrors[m.id])})</span>` : ""}
+                      </div>
+
+                      <div class="flex items-center gap-1.5">
+                        ${Object.entries(COLOR_THEMES).map(([key, theme]) => `
+                          <button
+                            type="button"
+                            onclick="setMemberColor('${m.id}', '${key}')"
+                            title="${theme.label}"
+                            class="w-5 h-5 rounded-full ${theme.swatch} transition ${
+                              m.colorKey === key ? "ring-2 ring-offset-1 ring-slate-900 scale-110" : "opacity-70 hover:opacity-100"
+                            }"
+                          ></button>
+                        `).join("")}
+                      </div>
+                    </div>
+
+                    <input
+                      id="feedInput-${m.id}"
+                      type="text"
+                      value="${esc(state.feeds[m.id] || "")}"
+                      placeholder="https://p...-caldav.icloud.com/published/2/..."
+                      class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:border-sky-500"
+                    />
+                  </div>
+                `).join("")}
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                <button type="button" onclick="closeSettings()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-xs">Save &amp; Sync</button>
+              </div>
+            </form>
           </div>
         </div>
-      `).join("");
-
-      const cleanTitleIcon = String(state.titleIcon || "").trim();
-      const noneIconActive = cleanTitleIcon === "";
-      const presetIconBtns = FUNNY_ICONS.map((ic) => {
-        const active = cleanTitleIcon === ic;
-        return `
-          <button
-            onclick="setTitleIcon('${ic}')"
-            class="w-9 h-9 rounded-xl border text-lg flex items-center justify-center transition ${
-              active ? "bg-sky-50 border-sky-400 shadow-2xs" : "bg-white border-slate-200 hover:bg-slate-50"
-            }"
-          >${ic}</button>
-        `;
-      }).join("");
-
-      document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-5 overflow-y-auto">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">Settings &amp; Sync</h2>
-            <p class="text-xs text-slate-500">Secrets supported: <code>ICS_URL_FAMILY</code>, <code>ICS_URL_NAT</code>, <code>ICS_URL_ROB</code>, <code>ICS_URL_HAMISH</code>, <code>ICS_URL_SEB</code> · KV binding: <code>FAMILY_STATE</code>.</p>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-bold text-slate-900">Top Banner Gradient Color</span>
-              <span class="text-xs text-slate-400">(White → ${esc(activeBannerObj.label)})</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${bannerSwatches}
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-2.5 border-b border-slate-100 pb-4">
-            <div class="text-sm font-bold text-slate-900">Title Icon / Emoji</div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button
-                onclick="setTitleIcon('')"
-                class="h-9 px-3 rounded-xl border text-xs font-bold flex items-center justify-center transition ${
-                  noneIconActive ? "bg-sky-50 border-sky-400 text-sky-900 shadow-2xs" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                }"
-              >None</button>
-              ${presetIconBtns}
-              <input
-                id="customTitleIconInput"
-                type="text"
-                maxlength="6"
-                placeholder="Blank"
-                value="${esc(cleanTitleIcon)}"
-                onchange="setTitleIcon(this.value)"
-                aria-label="Custom title icon or emoji"
-                class="w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 text-sm text-center font-bold"
-              />
-            </div>
-          </div>
-
-          <div class="flex flex-col">
-            <div class="text-sm font-bold text-slate-900 mb-1">Calendar Colors</div>
-            ${memberColorRows}
-          </div>
-
-          <div class="flex flex-col">
-            <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
-              <span>Strip event notes on fetch</span>
-              <input type="checkbox" ${state.privacy.stripNotes ? "checked" : ""} onchange="setPriv('stripNotes', this.checked)" class="w-4 h-4" />
-            </label>
-            <label class="flex items-center justify-between py-2 border-b border-slate-100 text-sm font-medium">
-              <span>Hide event locations</span>
-              <input type="checkbox" ${state.privacy.hideLocation ? "checked" : ""} onchange="setPriv('hideLocation', this.checked)" class="w-4 h-4" />
-            </label>
-          </div>
-
-          <div class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700">
-            ${usingFallback
-              ? `Showing sample data (${esc(lastErrorMessage || "check ICS secrets / Worker deployment")}).`
-              : esc(JSON.stringify(feedStatuses))}
-          </div>
-        </section>
       `;
-    }
-
-    function setPriv(k, v) {
-      state.privacy[k] = Boolean(v);
-      saveState();
-      refreshEvents(true);
-    }
-
-    function esc(s) {
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function render({ preserveScroll = false } = {}) {
-      ensureDailyRoutineReset();
-      updateClock();
-      syncHeaderStyle();
-      syncWeatherDisplay();
-      syncBadges();
-      if (activeSection === "schedule") renderSchedule({ preserveScroll });
-      else if (activeSection === "routines") renderDedicatedRoutines();
-      else if (activeSection === "shopping") renderShopping();
-      else if (activeSection === "todo") renderTodo();
-      else if (activeSection === "plans") renderPlans();
-      else if (activeSection === "settings") renderSettings();
+      const prevGrid = document.getElementById("timeGridScroll");
+      const prevScrollTop = prevGrid ? prevGrid.scrollTop : null;
+
+      const app = document.getElementById("app");
+      const isAfternoonNow = new Date().getHours() >= 12;
+
+      const mainBody = state.viewMode === "routine"
+        ? `
+          <main class="flex-1 min-h-0 p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 overflow-hidden">
+            ${renderRoutineCard("morning", { large: true })}
+            ${renderRoutineCard("afternoon", { large: true })}
+          </main>
+        `
+        : `
+          <main class="flex-1 min-h-0 p-3 flex flex-col gap-3 overflow-hidden">
+            ${renderRoutineCard(isAfternoonNow ? "afternoon" : "morning", { large: false })}
+            ${renderSchedule()}
+          </main>
+        `;
+
+      app.innerHTML = `
+        ${renderTopHeader()}
+        ${renderFilterAndNavBar()}
+        ${mainBody}
+        ${renderSettingsModal()}
+      `;
+
+      const nextGrid = document.getElementById("timeGridScroll");
+      if (nextGrid) {
+        if (preserveScroll && prevScrollTop !== null) {
+          nextGrid.scrollTop = prevScrollTop;
+        } else if (!hasScrolledTo8am) {
+          const hourH = state.gridDensity === "compressed" ? 32 : 48;
+          nextGrid.scrollTop = 8 * hourH;
+          hasScrolledTo8am = true;
+        }
+      }
     }
 
-    updateClock();
-    setInterval(handleTick, 30000);
-    setInterval(() => pullSharedState({ silent: true }), 20000);
-    setInterval(() => refreshSydneyWeather(false), 900000);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        pullSharedState({ silent: true });
-        refreshSydneyWeather(false);
+    function startTimers() {
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        ensureDailyRoutineReset();
+        const { timeStr, dateStr } = formatClockDate(new Date());
+        const cEl = document.getElementById("liveClock");
+        const dEl = document.getElementById("liveDate");
+        if (cEl) cEl.textContent = timeStr;
+        if (dEl) dEl.textContent = dateStr;
+      }, 15000);
+
+      if (syncInterval) clearInterval(syncInterval);
+      syncInterval = setInterval(async () => {
+        const changed = await loadSharedStateFromServer();
+        if (changed) render({ preserveScroll: true });
+        refreshAllFeeds({ silent: true });
+        fetchWeather();
+      }, 120000);
+    }
+
+    async function init() {
+      ensureDailyRoutineReset();
+      render({ preserveScroll: false });
+      startTimers();
+
+      const changed = await loadSharedStateFromServer();
+      if (changed) {
+        ensureDailyRoutineReset();
+        render({ preserveScroll: true });
       }
-    });
-    window.addEventListener("resize", () => {
-      if (activeSection === "schedule" && viewMode === "grid") {
-        renderSchedule({ preserveScroll: true });
-      }
-    });
-    render();
-    refreshEvents(false);
-    pullSharedState({ silent: false });
-    refreshSydneyWeather(false);
+      refreshAllFeeds();
+      fetchWeather();
+    }
+
+    init();
   </script>
 </body>
 </html>
