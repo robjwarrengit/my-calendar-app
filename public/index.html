@@ -1406,6 +1406,20 @@
       render({ preserveScroll: true });
     }
 
+    function moveRoutineTask(period, id, delta) {
+      const list = getRoutineListByPeriod(period);
+      const idx = list.findIndex((r) => r.id === id);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const nextList = [...list];
+      const [moved] = nextList.splice(idx, 1);
+      nextList.splice(targetIdx, 0, moved);
+      setRoutineListByPeriod(period, nextList);
+      saveState(getRoutineSharedPatch());
+      render({ preserveScroll: true });
+    }
+
     function addRoutineTask(e, period) {
       e.preventDefault();
       const labelEl = document.getElementById(`newRoutineLabel-${period}`);
@@ -1680,6 +1694,9 @@
             ${visibleList.length === 0
               ? `<div class="col-span-full rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 px-4 py-4 text-xs sm:text-sm text-slate-500 text-center">No routine tasks scheduled for ${todayMeta.label}. Tap Edit to assign days.</div>`
               : visibleList.map((r) => {
+                  const fullIdx = list.findIndex((item) => item.id === r.id);
+                  const canMoveUp = fullIdx > 0;
+                  const canMoveDown = fullIdx !== -1 && fullIdx < list.length - 1;
                   const hamishDayMap = getChildDayMap(r, "hamish");
                   const sebDayMap = getChildDayMap(r, "seb");
                   const showHamish = Boolean(hamishDayMap[todayMeta.key]);
@@ -1689,6 +1706,28 @@
                       ${isEditingThis ? `
                         <div class="flex flex-col gap-1.5 flex-1 min-w-0">
                           <div class="flex items-center gap-1.5 min-w-0">
+                            <div class="flex flex-col gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onclick="moveRoutineTask('${period}', '${r.id}', -1)"
+                                ${canMoveUp ? "" : "disabled"}
+                                title="Move up"
+                                aria-label="Move task up"
+                                class="w-5 h-4 rounded border border-slate-200 bg-white text-[9px] leading-none flex items-center justify-center transition ${
+                                  canMoveUp ? "text-slate-700 hover:bg-slate-100" : "text-slate-300 opacity-45 cursor-not-allowed"
+                                }"
+                              >▲</button>
+                              <button
+                                type="button"
+                                onclick="moveRoutineTask('${period}', '${r.id}', 1)"
+                                ${canMoveDown ? "" : "disabled"}
+                                title="Move down"
+                                aria-label="Move task down"
+                                class="w-5 h-4 rounded border border-slate-200 bg-white text-[9px] leading-none flex items-center justify-center transition ${
+                                  canMoveDown ? "text-slate-700 hover:bg-slate-100" : "text-slate-300 opacity-45 cursor-not-allowed"
+                                }"
+                              >▼</button>
+                            </div>
                             <input type="text" value="${esc(r.icon || "⭐")}" onchange="updateRoutineIcon('${period}', '${r.id}', this.value)" class="${large ? "w-12 text-xl py-1" : "w-9 text-sm py-0.5"} rounded-lg border border-slate-300 bg-white px-1 text-center shrink-0" />
                             <input type="text" value="${esc(r.label)}" onchange="updateRoutineLabel('${period}', '${r.id}', this.value)" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs font-bold text-slate-800" />
                             <button onclick="removeRoutineTask('${period}', '${r.id}')" title="Delete task" class="px-2 py-0.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 shrink-0">✕</button>
@@ -1700,7 +1739,7 @@
                         </div>
                       ` : `
                         <div class="flex items-center gap-3 min-w-0">
-                          <span class="${large ? "text-3xl sm:text-4xl w-11 h-11 flex items-center justify-center" : "text-base"} shrink-0 leading-none">${esc(r.icon || "⭐")}</span>
+                          <span class="${large ? "text-3xl sm:text-4xl w-11 h-11 flex items-center justify-center" : "text-xl w-6 h-6 flex items-center justify-center"} shrink-0 leading-none">${esc(r.icon || "⭐")}</span>
                           <span class="${large ? "text-base" : "text-xs"} font-bold text-slate-800 whitespace-normal break-words leading-snug">${esc(r.label)}</span>
                         </div>
                         <div class="grid grid-cols-2 ${large ? "gap-2 w-[212px] sm:w-[232px]" : "gap-1.5 w-[156px]"} shrink-0">
