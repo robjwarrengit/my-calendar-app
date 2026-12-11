@@ -530,6 +530,7 @@
         memberColors: getDefaultColors(),
         selectedMembers: MEMBERS_BASE.map((m) => m.id),
         officeFlags: {},
+        sundayFlags: {},
         morningRoutine: structuredClone(DEFAULT_MORNING_ROUTINE),
         afternoonRoutine: structuredClone(DEFAULT_AFTERNOON_ROUTINE),
         shoppingList: [
@@ -583,6 +584,7 @@
               ? p.selectedMembers
               : MEMBERS_BASE.map((m) => m.id),
             officeFlags: p.officeFlags || {},
+            sundayFlags: p.sundayFlags || {},
             morningRoutine: morningList,
             afternoonRoutine: afternoonList,
             shoppingList: Array.isArray(p.shoppingList) ? p.shoppingList : baseDefaults.shoppingList,
@@ -628,6 +630,9 @@
         ...b,
         officeFlags: (a.officeFlags || b.officeFlags)
           ? { ...(a.officeFlags || {}), ...(b.officeFlags || {}) }
+          : undefined,
+        sundayFlags: (a.sundayFlags || b.sundayFlags)
+          ? { ...(a.sundayFlags || {}), ...(b.sundayFlags || {}) }
           : undefined,
         memberColors: (a.memberColors || b.memberColors)
           ? { ...(a.memberColors || {}), ...(b.memberColors || {}) }
@@ -680,6 +685,19 @@
         }
         if (JSON.stringify(mergedOffice) !== JSON.stringify(state.officeFlags)) {
           state.officeFlags = mergedOffice;
+          changed = true;
+        }
+      }
+
+      if (remote.sundayFlags && typeof remote.sundayFlags === "object") {
+        const mergedSunday = { ...(state.sundayFlags || {}) };
+        for (const [k, v] of Object.entries(remote.sundayFlags)) {
+          if (v && typeof v === "object") {
+            mergedSunday[k] = { ...(mergedSunday[k] || {}), ...v };
+          }
+        }
+        if (JSON.stringify(mergedSunday) !== JSON.stringify(state.sundayFlags)) {
+          state.sundayFlags = mergedSunday;
           changed = true;
         }
       }
@@ -860,34 +878,34 @@
       monday.setHours(0, 0, 0, 0);
       monday.setDate(monday.getDate() + getMondayWeekOffset());
 
-      const mkTimed = (dayIdx, sh, sm, eh, em, memberId, title) => {
+      const mkTimed = (dayIdx, sh, sm, eh, em, memberId, title, location = "") => {
         const s = new Date(monday);
         s.setDate(monday.getDate() + dayIdx);
         s.setHours(sh, sm, 0, 0);
         const e = new Date(monday);
         e.setDate(monday.getDate() + dayIdx);
         e.setHours(eh, em, 0, 0);
-        return { id: `t-${dayIdx}-${sh}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: false, location: "", notes: "" };
+        return { id: `t-${dayIdx}-${sh}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: false, location, notes: "" };
       };
 
-      const mkAllDay = (dayIdx, memberId, title) => {
+      const mkAllDay = (dayIdx, memberId, title, location = "") => {
         const s = new Date(monday);
         s.setDate(monday.getDate() + dayIdx);
         s.setHours(0, 0, 0, 0);
         const e = new Date(monday);
         e.setDate(monday.getDate() + dayIdx);
         e.setHours(23, 59, 59, 999);
-        return { id: `a-${dayIdx}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: true, location: "", notes: "" };
+        return { id: `a-${dayIdx}-${memberId}-${title}`, memberId, title, start: s.toISOString(), end: e.toISOString(), allDay: true, location, notes: "" };
       };
 
       return [
-        mkAllDay(0, "family", "Library Book Due"),
+        mkAllDay(0, "family", "Library Book Due", "Warringah Library"),
         mkAllDay(2, "hamish", "School Sports Carnival"),
         mkTimed(0, 8, 30, 9, 15, "nat", "School drop-off"),
         mkTimed(0, 9, 0, 11, 30, "rob", "Product roadmap sync"),
         mkTimed(0, 9, 30, 10, 45, "family", "Overlap check"),
         mkTimed(1, 9, 30, 10, 30, "rob", "Client design review"),
-        mkTimed(2, 15, 30, 16, 30, "hamish", "Swimming lesson"),
+        mkTimed(2, 15, 30, 16, 30, "hamish", "Swimming lesson", "Aquatic Centre"),
         mkTimed(3, 16, 0, 17, 0, "seb", "Lego & reading time"),
         mkTimed(4, 10, 0, 11, 30, "family", "Friday catch-up")
       ];
@@ -974,6 +992,10 @@
     function isWeekendDate(d) {
       const dow = d.getDay();
       return dow === 0 || dow === 6;
+    }
+
+    function isSundayDate(d) {
+      return d.getDay() === 0;
     }
 
     function getVisibleDays() {
@@ -1110,9 +1132,64 @@
       render({ preserveScroll: true });
     }
 
+    function getSundayFlags(key) {
+      const cur = state.sundayFlags?.[key] || {};
+      return {
+        hamish: Boolean(cur.hamish),
+        seb: Boolean(cur.seb)
+      };
+    }
+
+    function toggleSundayFlag(key, child) {
+      const cur = getSundayFlags(key);
+      const nextVal = !cur[child];
+      state.sundayFlags = {
+        ...(state.sundayFlags || {}),
+        [key]: {
+          ...cur,
+          [child]: nextVal
+        }
+      };
+      saveState({
+        sundayFlags: {
+          [key]: { [child]: nextVal }
+        }
+      });
+      render({ preserveScroll: true });
+    }
+
+    function getEventLocation(ev) {
+      if (state.privacy?.hideLocation) return "";
+      const loc = typeof ev?.location === "string" ? ev.location.trim() : "";
+      return loc;
+    }
+
     function renderOfficeTogglePair(dayDate) {
-      if (isWeekendDate(dayDate)) return "";
       const key = dateKey(dayDate);
+
+      if (isSundayDate(dayDate)) {
+        const flags = getSundayFlags(key);
+        const activeStyle = "bg-emerald-100 border-emerald-300 text-emerald-950 shadow-2xs";
+        const idleStyle = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
+
+        return `
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button onclick="toggleSundayFlag('${key}', 'hamish')" title="Toggle Sunday moneybag for Hamish" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
+              flags.hamish ? activeStyle : idleStyle
+            }">
+              <span>Hamish 💰</span>
+            </button>
+
+            <button onclick="toggleSundayFlag('${key}', 'seb')" title="Toggle Sunday moneybag for Seb" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
+              flags.seb ? activeStyle : idleStyle
+            }">
+              <span>Seb 💰</span>
+            </button>
+          </div>
+        `;
+      }
+
+      if (isWeekendDate(dayDate)) return "";
       const flags = getOffice(key);
       const natOffice = flags.nat === "office";
       const robOffice = flags.rob === "office";
@@ -1868,6 +1945,7 @@
                         ? '<div class="flex-1 rounded-xl border border-dashed border-slate-200/80 flex items-center justify-center text-xs text-slate-400">No events scheduled</div>'
                         : events.map((ev) => {
                             const m = memberObj(ev.memberId);
+                            const loc = getEventLocation(ev);
                             return `
                               <div class="rounded-xl border border-l-4 p-2.5 ${m.card}">
                                 <div class="flex items-start justify-between gap-1.5">
@@ -1875,6 +1953,7 @@
                                   <span class="w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
                                 </div>
                                 <div class="text-[11px] opacity-85 mt-1 whitespace-normal break-words leading-snug">${fmtRange(ev)}</div>
+                                ${loc ? `<div class="text-[11px] opacity-85 mt-0.5 whitespace-normal break-words leading-snug">📍 ${esc(loc)}</div>` : ""}
                               </div>
                             `;
                           }).join("")}
@@ -1926,9 +2005,13 @@
                       <div class="flex flex-col gap-1 min-h-[22px] px-0.5">
                         ${allDayEvs.map((ev) => {
                           const m = memberObj(ev.memberId);
+                          const loc = getEventLocation(ev);
                           return `
                             <div class="rounded-lg border px-2 py-0.5 text-[11px] font-bold flex items-start justify-between gap-1 ${m.card}">
-                              <span class="whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
+                              <div class="min-w-0 flex-1">
+                                <span class="whitespace-normal break-words leading-snug">${esc(ev.title)}</span>
+                                ${loc ? `<div class="text-[10px] font-semibold opacity-85 whitespace-normal break-words leading-tight">📍 ${esc(loc)}</div>` : ""}
+                              </div>
                               <span class="w-4 h-4 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 mt-0.5 ${m.badgeBg}">${m.badge}</span>
                             </div>
                           `;
@@ -1958,12 +2041,15 @@
                       ${hours.map((h) => `<div style="top:${h * hourH}px" class="absolute inset-x-0 border-t border-slate-200/70"></div>`).join("")}
                       ${laidOut.map(({ ev, col, cols }) => {
                         const m = memberObj(ev.memberId);
+                        const loc = getEventLocation(ev);
                         const s = new Date(ev.start);
                         const e = new Date(ev.end || ev.start);
                         const sDec = Math.max(0, s.getHours() + s.getMinutes() / 60);
                         const eDec = Math.min(24, Math.max(sDec + 0.5, e.getHours() + e.getMinutes() / 60));
                         const topPx = sDec * hourH;
-                        const minH = isCompressed ? Math.max(18, (eDec - sDec) * hourH) : Math.max(36, (eDec - sDec) * hourH);
+                        const minH = isCompressed
+                          ? Math.max(loc ? 28 : 18, (eDec - sDec) * hourH)
+                          : Math.max(loc ? 48 : 36, (eDec - sDec) * hourH);
                         const widthPct = 100 / cols;
                         const leftPct = col * widthPct;
 
@@ -1972,6 +2058,7 @@
                             <div class="flex items-start justify-between gap-1">
                               <div class="min-w-0 flex-1">
                                 <div class="text-[11px] font-extrabold whitespace-normal break-words leading-tight">${esc(ev.title)}</div>
+                                ${loc ? `<div class="text-[10px] opacity-85 whitespace-normal break-words leading-tight mt-0.5">📍 ${esc(loc)}</div>` : ""}
                                 ${isCompressed ? "" : `<div class="text-[11px] opacity-85 whitespace-normal break-words leading-snug mt-0.5">${fmtRange(ev)}</div>`}
                               </div>
                               <span class="w-3.5 h-3.5 rounded-full text-[9px] font-extrabold flex items-center justify-center shrink-0 ${m.badgeBg}">${m.badge}</span>
