@@ -1173,19 +1173,19 @@
         const idleStyle = "bg-white border-slate-200 text-slate-600 hover:bg-slate-50";
 
         return `
-          <div class="grid grid-cols-[1.22fr_0.78fr] gap-1 mt-1.5">
-            <button onclick="toggleSundayFlag('${key}', 'hamish')" title="Toggle Sunday moneybag for Hamish" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 whitespace-nowrap overflow-hidden transition ${
+          <div class="grid grid-cols-[1.12fr_0.88fr] gap-1 mt-1.5">
+            <button onclick="toggleSundayFlag('${key}', 'hamish')" title="Toggle Sunday moneybag for Hamish" class="h-6 px-1 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-0.5 whitespace-nowrap overflow-hidden transition ${
               flags.hamish ? activeStyle : idleStyle
             }">
               <span class="truncate">Hamish 💰</span>
-              <span class="w-3.5 text-center text-[10px] leading-none shrink-0">${flags.hamish ? "✔️" : ""}</span>
+              <span class="w-3 text-center text-[10px] leading-none shrink-0">${flags.hamish ? "✔️" : ""}</span>
             </button>
 
-            <button onclick="toggleSundayFlag('${key}', 'seb')" title="Toggle Sunday moneybag for Seb" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 whitespace-nowrap overflow-hidden transition ${
+            <button onclick="toggleSundayFlag('${key}', 'seb')" title="Toggle Sunday moneybag for Seb" class="h-6 px-1 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-0.5 whitespace-nowrap overflow-hidden transition ${
               flags.seb ? activeStyle : idleStyle
             }">
               <span class="truncate">Seb 💰</span>
-              <span class="w-3.5 text-center text-[10px] leading-none shrink-0">${flags.seb ? "✔️" : ""}</span>
+              <span class="w-3 text-center text-[10px] leading-none shrink-0">${flags.seb ? "✔️" : ""}</span>
             </button>
           </div>
         `;
