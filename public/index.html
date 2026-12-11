@@ -1174,16 +1174,18 @@
 
         return `
           <div class="grid grid-cols-2 gap-1.5 mt-1.5">
-            <button onclick="toggleSundayFlag('${key}', 'hamish')" title="Toggle Sunday moneybag for Hamish" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
+            <button onclick="toggleSundayFlag('${key}', 'hamish')" title="Toggle Sunday moneybag for Hamish" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 whitespace-nowrap transition ${
               flags.hamish ? activeStyle : idleStyle
             }">
               <span>Hamish 💰</span>
+              <span class="w-3.5 text-center text-[10px] leading-none">${flags.hamish ? "✔️" : ""}</span>
             </button>
 
-            <button onclick="toggleSundayFlag('${key}', 'seb')" title="Toggle Sunday moneybag for Seb" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-center whitespace-nowrap transition ${
+            <button onclick="toggleSundayFlag('${key}', 'seb')" title="Toggle Sunday moneybag for Seb" class="h-6 px-1.5 rounded-lg border text-[11px] font-bold flex items-center justify-between gap-1 whitespace-nowrap transition ${
               flags.seb ? activeStyle : idleStyle
             }">
               <span>Seb 💰</span>
+              <span class="w-3.5 text-center text-[10px] leading-none">${flags.seb ? "✔️" : ""}</span>
             </button>
           </div>
         `;
