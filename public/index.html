@@ -323,6 +323,7 @@
     ];
 
     const FUNNY_ICONS = ["🐨", "🥷", "🦖", "🌮", "🦥", "🐙", "🤖", "🦄", "💩", "🧙‍♂️"];
+    const GOAL_CELEBRATION_EMOJIS = ["🎉", "🌟", "🏆", "🚀", "🎸", "🥷", "🔥", "✨", "🥳", "🎯"];
 
     const WEEKDAYS = [
       { key: "mon", label: "Mon" },
@@ -486,12 +487,18 @@
       }, 0);
     }
 
+    function pickRandomGoalEmoji() {
+      const idx = Math.floor(Math.random() * GOAL_CELEBRATION_EMOJIS.length);
+      return GOAL_CELEBRATION_EMOJIS[idx] || "🎉";
+    }
+
     function triggerGoalRewardCelebration(child, goalTitle) {
       const childMember = memberObj(child);
       goalRewardCelebration = {
         childId: child,
         childName: childMember.name,
         goalTitle,
+        emoji: pickRandomGoalEmoji(),
         key: Date.now()
       };
       if (goalRewardTimerId) {
@@ -508,10 +515,13 @@
       if (!goalRewardCelebration || goalRewardCelebration.childId !== child) return "";
       return `
         <div key="${goalRewardCelebration.key}" class="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-3xl bg-slate-900/10 backdrop-blur-[1px]">
-          <div class="reward-flash flex flex-col items-center gap-1 rounded-3xl px-5 py-3.5 shadow-xl border-2 bg-emerald-500 text-white border-emerald-100">
-            <svg class="w-14 h-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
+          <div class="reward-flash flex flex-col items-center gap-1.5 rounded-3xl px-6 py-4 shadow-xl border-2 bg-emerald-500 text-white border-emerald-100">
+            <div class="flex items-center gap-2">
+              <span class="text-4xl leading-none">${esc(goalRewardCelebration.emoji || "🎉")}</span>
+              <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
             <span class="text-base font-extrabold tracking-tight">${esc(goalRewardCelebration.childName)} Goal Done!</span>
           </div>
         </div>
