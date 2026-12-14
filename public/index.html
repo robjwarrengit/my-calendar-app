@@ -129,15 +129,11 @@
           <span class="text-xs font-semibold">To-Do</span>
         </button>
 
-        <button id="navPlans" onclick="setActiveSection('plans')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
+        <button id="navGoals" onclick="setActiveSection('goals')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-            <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-            <line x1="6" y1="1" x2="6" y2="4"></line>
-            <line x1="10" y1="1" x2="10" y2="4"></line>
-            <line x1="14" y1="1" x2="14" y2="4"></line>
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
-          <span class="text-xs font-semibold">Plans</span>
+          <span class="text-xs font-semibold">Goals</span>
         </button>
 
         <button id="navSettings" onclick="setActiveSection('settings')" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl text-slate-600 hover:bg-slate-100 transition">
@@ -363,6 +359,14 @@
       { id: "a4", icon: "🧼", label: "Plates away", hamishDays: makeScheduleMap(ALL_DAY_KEYS), sebDays: makeScheduleMap(ALL_DAY_KEYS), hamish: false, seb: false }
     ];
 
+    const DEFAULT_HAMISH_GOALS = [
+      { id: "hg-1", icon: "🎸", title: "Guitar practice", targetPerWeek: 4, starsByWeek: {} }
+    ];
+
+    const DEFAULT_SEB_GOALS = [
+      { id: "sg-1", icon: "📖", title: "Reading practice", targetPerWeek: 4, starsByWeek: {} }
+    ];
+
     const STORAGE_KEY = "my_family_calendar_state_v20";
     const FALLBACK_EVENTS = buildSampleEvents();
 
@@ -372,6 +376,8 @@
     let gridScaleMode = "compress";
     let editingRoutine = false;
     let editingRoutineTarget = "morning";
+    let goalWeekOffset = 0;
+    let editingGoalsChild = null;
     let rewardCelebration = null;
     let rewardTimerId = null;
     let pendingGridScrollHour = 8;
@@ -390,6 +396,168 @@
 
     function dateKey(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getMondayOfWeek(offsetWeeks = 0) {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday + offsetWeeks * 7);
+      return monday;
+    }
+
+    function getGoalWeekDays(offsetWeeks = goalWeekOffset) {
+      const monday = getMondayOfWeek(offsetWeeks);
+      return WEEKDAYS.map((wd, idx) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + idx);
+        return {
+          ...wd,
+          date: d,
+          key: dateKey(d)
+        };
+      });
+    }
+
+    function formatGoalWeekLabel(weekDays) {
+      if (!Array.isArray(weekDays) || !weekDays.length) return "";
+      const start = weekDays[0].date;
+      const end = weekDays[weekDays.length - 1].date;
+      const startStr = start.toLocaleDateString([], { day: "numeric", month: "short" });
+      const endStr = end.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+      return `Week of ${startStr} – ${endStr}`;
+    }
+
+    function hydrateGoalList(rawList, fallbackList) {
+      const source = Array.isArray(rawList) ? rawList : fallbackList;
+      return source.map((g, idx) => {
+        const targetNum = Math.min(7, Math.max(1, Number.parseInt(g?.targetPerWeek, 10) || 3));
+        const cleanStars = {};
+        if (g?.starsByWeek && typeof g.starsByWeek === "object") {
+          for (const [wk, dayMap] of Object.entries(g.starsByWeek)) {
+            if (!dayMap || typeof dayMap !== "object") continue;
+            const nextDayMap = {};
+            ALL_DAY_KEYS.forEach((dk) => {
+              if (dayMap[dk]) nextDayMap[dk] = true;
+            });
+            if (Object.keys(nextDayMap).length > 0) {
+              cleanStars[wk] = nextDayMap;
+            }
+          }
+        }
+        return {
+          id: String(g?.id || `goal-${idx}-${Date.now()}`),
+          icon: String(g?.icon || "⭐").trim() || "⭐",
+          title: String(g?.title || "Goal").trim() || "Goal",
+          targetPerWeek: targetNum,
+          starsByWeek: cleanStars
+        };
+      });
+    }
+
+    function getGoalsByChild(child) {
+      return child === "seb" ? state.sebGoals : state.hamishGoals;
+    }
+
+    function setGoalsByChild(child, nextList) {
+      if (child === "seb") {
+        state.sebGoals = nextList;
+      } else {
+        state.hamishGoals = nextList;
+      }
+    }
+
+    function getGoalsSharedPatch() {
+      return {
+        hamishGoals: state.hamishGoals,
+        sebGoals: state.sebGoals
+      };
+    }
+
+    function getGoalWeekCount(goal, weekDays) {
+      if (!goal?.starsByWeek || !Array.isArray(weekDays)) return 0;
+      return weekDays.reduce((sum, wd) => {
+        const weekMap = goal.starsByWeek[wd.key];
+        return sum + (weekMap && weekMap[wd.key] ? 1 : 0);
+      }, 0);
+    }
+
+    function toggleGoalStar(child, goalId, dayKeyStr) {
+      const weekDays = getGoalWeekDays(goalWeekOffset);
+      const dayMeta = weekDays.find((wd) => wd.key === dayKeyStr);
+      if (!dayMeta) return;
+
+      const list = getGoalsByChild(child);
+      const goal = list.find((g) => g.id === goalId);
+      if (!goal) return;
+
+      const starsByWeek = { ...(goal.starsByWeek || {}) };
+      const curDayMap = { ...(starsByWeek[dayKeyStr] || {}) };
+      const nextVal = !Boolean(curDayMap[dayKeyStr]);
+      if (nextVal) {
+        curDayMap[dayKeyStr] = true;
+      } else {
+        delete curDayMap[dayKeyStr];
+      }
+
+      if (Object.keys(curDayMap).length > 0) {
+        starsByWeek[dayKeyStr] = curDayMap;
+      } else {
+        delete starsByWeek[dayKeyStr];
+      }
+
+      goal.starsByWeek = starsByWeek;
+      saveState(getGoalsSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function toggleEditGoals(child) {
+      editingGoalsChild = editingGoalsChild === child ? null : child;
+      render({ preserveScroll: true });
+    }
+
+    function addGoal(e, child) {
+      e.preventDefault();
+      const iconEl = document.getElementById(`newGoalIcon-${child}`);
+      const titleEl = document.getElementById(`newGoalTitle-${child}`);
+      const targetEl = document.getElementById(`newGoalTarget-${child}`);
+
+      const title = (titleEl?.value || "").trim();
+      if (!title) return;
+
+      const icon = (iconEl?.value || "").trim() || "⭐";
+      const targetPerWeek = Math.min(7, Math.max(1, Number.parseInt(targetEl?.value || "4", 10) || 4));
+
+      const list = getGoalsByChild(child);
+      list.push({
+        id: `${child}-goal-${Date.now()}`,
+        icon,
+        title,
+        targetPerWeek,
+        starsByWeek: {}
+      });
+
+      saveState(getGoalsSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function removeGoal(child, goalId) {
+      const list = getGoalsByChild(child);
+      setGoalsByChild(child, list.filter((g) => g.id !== goalId));
+      saveState(getGoalsSharedPatch());
+      render({ preserveScroll: true });
+    }
+
+    function shiftGoalWeek(deltaWeeks) {
+      goalWeekOffset += deltaWeeks;
+      render({ preserveScroll: true });
+    }
+
+    function goCurrentGoalWeek() {
+      goalWeekOffset = 0;
+      render({ preserveScroll: true });
     }
 
     function getTodayWeekdayMeta() {
@@ -533,6 +701,8 @@
         sundayFlags: {},
         morningRoutine: structuredClone(DEFAULT_MORNING_ROUTINE),
         afternoonRoutine: structuredClone(DEFAULT_AFTERNOON_ROUTINE),
+        hamishGoals: structuredClone(DEFAULT_HAMISH_GOALS),
+        sebGoals: structuredClone(DEFAULT_SEB_GOALS),
         shoppingList: [
           { id: "s1", text: "Milk & sourdough loaf", done: false },
           { id: "s2", text: "Bananas & apples", done: false }
@@ -587,6 +757,8 @@
             sundayFlags: p.sundayFlags || {},
             morningRoutine: morningList,
             afternoonRoutine: afternoonList,
+            hamishGoals: hydrateGoalList(p.hamishGoals, DEFAULT_HAMISH_GOALS),
+            sebGoals: hydrateGoalList(p.sebGoals, DEFAULT_SEB_GOALS),
             shoppingList: Array.isArray(p.shoppingList) ? p.shoppingList : baseDefaults.shoppingList,
             todos: Array.isArray(p.todos) ? p.todos : baseDefaults.todos,
             plans: Array.isArray(p.plans) ? p.plans : baseDefaults.plans,
@@ -729,6 +901,22 @@
 
       if (state.lastRoutineDateKey !== todayStr) {
         state.lastRoutineDateKey = todayStr;
+      }
+
+      if (Array.isArray(remote.hamishGoals)) {
+        const nextHamishGoals = hydrateGoalList(remote.hamishGoals, DEFAULT_HAMISH_GOALS);
+        if (JSON.stringify(nextHamishGoals) !== JSON.stringify(state.hamishGoals)) {
+          state.hamishGoals = nextHamishGoals;
+          changed = true;
+        }
+      }
+
+      if (Array.isArray(remote.sebGoals)) {
+        const nextSebGoals = hydrateGoalList(remote.sebGoals, DEFAULT_SEB_GOALS);
+        if (JSON.stringify(nextSebGoals) !== JSON.stringify(state.sebGoals)) {
+          state.sebGoals = nextSebGoals;
+          changed = true;
+        }
       }
 
       if (Array.isArray(remote.todos) && JSON.stringify(remote.todos) !== JSON.stringify(state.todos)) {
@@ -1558,7 +1746,7 @@
         routines: "navRoutines",
         shopping: "navShopping",
         todo: "navTodo",
-        plans: "navPlans",
+        goals: "navGoals",
         settings: "navSettings"
       };
       Object.entries(map).forEach(([k, id]) => {
@@ -1855,6 +2043,157 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
           ${renderRoutineCard("morning", { large: true })}
           ${renderRoutineCard("afternoon", { large: true })}
+        </div>
+      `;
+    }
+
+    function renderGoalColumn(child, weekDays) {
+      const m = memberObj(child);
+      const goals = getGoalsByChild(child);
+      const isEditing = editingGoalsChild === child;
+      const todayStr = dateKey(new Date());
+
+      const activeStarClass = child === "seb"
+        ? "bg-amber-300 border-amber-500 text-amber-950 shadow-2xs"
+        : "bg-emerald-500 border-emerald-600 text-white shadow-2xs";
+
+      const completedBadgeClass = child === "seb"
+        ? "bg-amber-200 border-amber-400 text-amber-950"
+        : "bg-emerald-500 border-emerald-600 text-white";
+
+      return `
+        <section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 min-h-0 overflow-y-auto smooth-scroll">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full ${m.dot} shrink-0"></span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 truncate">${esc(m.name)}’s Goals</h2>
+            </div>
+            <button
+              onclick="toggleEditGoals('${child}')"
+              class="px-3 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
+                isEditing
+                  ? "bg-sky-50 border-sky-300 text-sky-800"
+                  : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
+              }"
+            >${isEditing ? "Done" : "Edit"}</button>
+          </div>
+
+          ${isEditing ? `
+            <form onsubmit="addGoal(event, '${child}')" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-2xl p-2.5">
+              <input
+                id="newGoalIcon-${child}"
+                type="text"
+                maxlength="4"
+                placeholder="🎸"
+                class="w-12 rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-sm text-center shrink-0"
+              />
+              <input
+                id="newGoalTitle-${child}"
+                type="text"
+                placeholder="New goal (e.g. Guitar practice)…"
+                class="flex-1 min-w-[140px] rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+              />
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 shrink-0">
+                <span>Target</span>
+                <select id="newGoalTarget-${child}" class="rounded-xl border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-900">
+                  <option value="1">1 / wk</option>
+                  <option value="2">2 / wk</option>
+                  <option value="3">3 / wk</option>
+                  <option value="4" selected>4 / wk</option>
+                  <option value="5">5 / wk</option>
+                  <option value="6">6 / wk</option>
+                  <option value="7">7 / wk</option>
+                </select>
+              </label>
+              <button class="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shrink-0">
+                Add Goal
+              </button>
+            </form>
+          ` : ""}
+
+          <div class="flex flex-col gap-3">
+            ${goals.length === 0
+              ? `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center text-sm text-slate-500">No goals yet for ${esc(m.name)}. Tap Edit to add one.</div>`
+              : goals.map((g) => {
+                  const doneCount = getGoalWeekCount(g, weekDays);
+                  const reached = doneCount >= g.targetPerWeek;
+                  return `
+                    <div class="rounded-2xl border ${reached ? "border-emerald-300 bg-emerald-50/35" : "border-slate-200/90 bg-slate-50/60"} p-3.5 flex flex-col gap-3">
+                      <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <span class="text-2xl sm:text-3xl w-10 h-10 rounded-2xl bg-white border border-slate-200/80 flex items-center justify-center shrink-0">${esc(g.icon || "⭐")}</span>
+                          <div class="min-w-0">
+                            <div class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${esc(g.title)}</div>
+                            <div class="text-xs font-semibold text-slate-500 mt-0.5">
+                              Target: <span class="font-extrabold text-slate-800">${doneCount} / ${g.targetPerWeek}</span> per week
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                          ${reached
+                            ? `<div title="Weekly target reached!" aria-label="Weekly target reached" class="w-10 h-10 rounded-2xl border-2 flex items-center justify-center text-xl font-black shadow-2xs ${completedBadgeClass}">✓</div>`
+                            : `<div class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-500">${doneCount}/${g.targetPerWeek}</div>`
+                          }
+                          ${isEditing
+                            ? `<button onclick="removeGoal('${child}', '${g.id}')" title="Delete goal" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200">✕</button>`
+                            : ""
+                          }
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-7 gap-1.5">
+                        ${weekDays.map((wd) => {
+                          const starred = Boolean(g.starsByWeek?.[wd.key]?.[wd.key]);
+                          const isToday = wd.key === todayStr;
+                          return `
+                            <button
+                              type="button"
+                              onclick="toggleGoalStar('${child}', '${g.id}', '${wd.key}')"
+                              title="${wd.label} ${wd.date.toLocaleDateString([], { day: "numeric", month: "short" })}"
+                              class="py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition active:scale-95 ${
+                                starred
+                                  ? activeStarClass
+                                  : isToday
+                                    ? "bg-white border-sky-300 text-slate-700 hover:bg-sky-50/50"
+                                    : "bg-white border-slate-200 text-slate-500 hover:bg-slate-100"
+                              }"
+                            >
+                              <span class="text-[10px] font-extrabold uppercase tracking-tight leading-none">${wd.label}</span>
+                              <span class="text-lg sm:text-xl leading-none mt-0.5">${starred ? "★" : "☆"}</span>
+                            </button>
+                          `;
+                        }).join("")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderGoals() {
+      const weekDays = getGoalWeekDays(goalWeekOffset);
+      const weekLabel = formatGoalWeekLabel(weekDays);
+
+      document.getElementById("mainContent").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5 pt-0.5 shrink-0">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-lg font-extrabold text-slate-900">Weekly Goals</h2>
+            <span class="px-3 py-1 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-extrabold text-slate-800 shadow-2xs">${esc(weekLabel)}</span>
+          </div>
+
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-xl">
+            <button onclick="shiftGoalWeek(-1)" title="Previous week" aria-label="Previous week" class="w-8 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&lsaquo;</button>
+            <button onclick="goCurrentGoalWeek()" class="px-3 h-7 rounded-lg hover:bg-white text-xs font-bold text-slate-800">Today</button>
+            <button onclick="shiftGoalWeek(1)" title="Next week" aria-label="Next week" class="w-8 h-7 rounded-lg hover:bg-white font-bold text-slate-700">&rsaquo;</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
+          ${renderGoalColumn("hamish", weekDays)}
+          ${renderGoalColumn("seb", weekDays)}
         </div>
       `;
     }
@@ -2241,46 +2580,6 @@
       render({ preserveScroll: true });
     }
 
-    function renderPlans() {
-      document.getElementById("mainContent").innerHTML = `
-        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col gap-4 overflow-y-auto">
-          <h2 class="text-base font-extrabold text-slate-900">Plans</h2>
-          <form onsubmit="addPlan(event)" class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="planTitle" type="text" placeholder="Plan title…" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input id="planNotes" type="text" placeholder="Details…" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <button class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Add Plan</button>
-          </form>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            ${state.plans.map((p) => `
-              <div class="rounded-xl border border-slate-200 p-3.5 flex items-start justify-between gap-2">
-                <div>
-                  <div class="text-sm font-extrabold text-slate-900">${esc(p.title)}</div>
-                  <div class="text-xs text-slate-500 mt-0.5">${esc(p.notes || "")}</div>
-                </div>
-                <button onclick="delPlan('${p.id}')" class="text-xs text-slate-400 hover:text-rose-600">Remove</button>
-              </div>
-            `).join("")}
-          </div>
-        </section>
-      `;
-    }
-
-    function addPlan(e) {
-      e.preventDefault();
-      const title = (document.getElementById("planTitle")?.value || "").trim();
-      const notes = (document.getElementById("planNotes")?.value || "").trim();
-      if (!title) return;
-      state.plans.unshift({ id: String(Date.now()), title, notes });
-      saveState({ plans: state.plans });
-      render({ preserveScroll: true });
-    }
-
-    function delPlan(id) {
-      state.plans = state.plans.filter((p) => p.id !== id);
-      saveState({ plans: state.plans });
-      render({ preserveScroll: true });
-    }
-
     function renderSettings() {
       const members = getMembers();
       const colorKeys = Object.keys(COLOR_THEMES);
@@ -2426,7 +2725,7 @@
       else if (activeSection === "routines") renderDedicatedRoutines();
       else if (activeSection === "shopping") renderShopping();
       else if (activeSection === "todo") renderTodo();
-      else if (activeSection === "plans") renderPlans();
+      else if (activeSection === "goals") renderGoals();
       else if (activeSection === "settings") renderSettings();
       if (preserveScroll && savedScrollPositions && activeSection !== "schedule") {
         restoreScrollPositions(savedScrollPositions);
