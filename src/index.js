@@ -268,10 +268,172 @@ function parseIcsLine(line) {
   return { name, params, value };
 }
 
+function parseIcsRrule(rruleStr) {
+  if (!rruleStr) return null;
+  const parts = {};
+  for (const seg of String(rruleStr).split(";")) {
+    const eqIdx = seg.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = seg.slice(0, eqIdx).trim().toUpperCase();
+    const val = seg.slice(eqIdx + 1).trim().toUpperCase();
+    parts[key] = val;
+  }
+  if (!parts.FREQ) return null;
+  const interval = Math.max(1, Number.parseInt(parts.INTERVAL || "1", 10) || 1);
+  const count = parts.COUNT ? Math.max(1, Number.parseInt(parts.COUNT, 10) || 1) : null;
+  let untilDate = null;
+  if (parts.UNTIL) {
+    const parsedUntil = parseIcsDateValue(parts.UNTIL, {});
+    if (parsedUntil && !Number.isNaN(parsedUntil.date.getTime())) {
+      untilDate = parsedUntil.date;
+    }
+  }
+  const byDay = parts.BYDAY
+    ? parts.BYDAY.split(",").map((d) => d.trim()).filter(Boolean)
+    : [];
+  const byMonthDay = parts.BYMONTHDAY
+    ? parts.BYMONTHDAY.split(",").map((n) => Number.parseInt(n, 10)).filter((n) => !Number.isNaN(n))
+    : [];
+  const byMonth = parts.BYMONTH
+    ? parts.BYMONTH.split(",").map((n) => Number.parseInt(n, 10)).filter((n) => !Number.isNaN(n))
+    : [];
+  return {
+    freq: parts.FREQ,
+    interval,
+    count,
+    untilDate,
+    byDay,
+    byMonthDay,
+    byMonth
+  };
+}
+
+const ICS_DAY_MAP = {
+  SU: 0,
+  MO: 1,
+  TU: 2,
+  WE: 3,
+  TH: 4,
+  FR: 5,
+  SA: 6
+};
+
+function expandRruleOccurrences(startDate, rrule, windowStart, windowEnd, maxOccurrences = 400) {
+  const occurrences = [];
+  const hardLimitDate = rrule.untilDate && rrule.untilDate < windowEnd ? rrule.untilDate : windowEnd;
+  const startMs = startDate.getTime();
+  let generatedCount = 0;
+
+  if (rrule.freq === "DAILY") {
+    for (let step = 0; occurrences.length < maxOccurrences; step++) {
+      const cand = new Date(startMs + step * rrule.interval * 86400000);
+      if (cand > hardLimitDate) break;
+      if (rrule.count && step >= rrule.count) break;
+      if (cand >= windowStart) {
+        occurrences.push(cand);
+      }
+    }
+    return occurrences;
+  }
+
+  if (rrule.freq === "WEEKLY") {
+    const allowedDays = rrule.byDay.length
+      ? rrule.byDay.map((tok) => ICS_DAY_MAP[tok.slice(-2)]).filter((d) => d !== undefined)
+      : [startDate.getUTCDay()];
+
+    const weekStartUtc = new Date(Date.UTC(
+      startDate.getUTCFullYear(),
+      startDate.getUTCMonth(),
+      startDate.getUTCDate() - startDate.getUTCDay(),
+      startDate.getUTCHours(),
+      startDate.getUTCMinutes(),
+      startDate.getUTCSeconds(),
+      startDate.getUTCMilliseconds()
+    ));
+
+    for (let w = 0; occurrences.length < maxOccurrences; w++) {
+      const baseWeek = new Date(weekStartUtc.getTime() + w * rrule.interval * 7 * 86400000);
+      if (baseWeek > hardLimitDate) break;
+      for (const dow of allowedDays) {
+        const cand = new Date(baseWeek.getTime() + dow * 86400000);
+        if (cand.getTime() < startMs) continue;
+        generatedCount += 1;
+        if (rrule.count && generatedCount > rrule.count) return occurrences;
+        if (rrule.untilDate && cand > rrule.untilDate) return occurrences;
+        if (cand >= windowStart && cand <= hardLimitDate) {
+          occurrences.push(cand);
+          if (occurrences.length >= maxOccurrences) return occurrences;
+        }
+      }
+    }
+    return occurrences;
+  }
+
+  if (rrule.freq === "MONTHLY") {
+    const targetDay = rrule.byMonthDay.length ? rrule.byMonthDay[0] : startDate.getUTCDate();
+    for (let m = 0; occurrences.length < maxOccurrences; m++) {
+      const monthIndex = startDate.getUTCMonth() + m * rrule.interval;
+      const year = startDate.getUTCFullYear() + Math.floor(monthIndex / 12);
+      const month = ((monthIndex % 12) + 12) % 12;
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const day = Math.min(targetDay, daysInMonth);
+      const cand = new Date(Date.UTC(
+        year,
+        month,
+        day,
+        startDate.getUTCHours(),
+        startDate.getUTCMinutes(),
+        startDate.getUTCSeconds(),
+        startDate.getUTCMilliseconds()
+      ));
+      if (cand > hardLimitDate) break;
+      if (cand.getTime() < startMs) continue;
+      generatedCount += 1;
+      if (rrule.count && generatedCount > rrule.count) break;
+      if (rrule.untilDate && cand > rrule.untilDate) break;
+      if (cand >= windowStart && cand <= hardLimitDate) {
+        occurrences.push(cand);
+      }
+    }
+    return occurrences;
+  }
+
+  if (rrule.freq === "YEARLY") {
+    const month = rrule.byMonth.length ? rrule.byMonth[0] - 1 : startDate.getUTCMonth();
+    const day = rrule.byMonthDay.length ? rrule.byMonthDay[0] : startDate.getUTCDate();
+    for (let y = 0; occurrences.length < maxOccurrences; y++) {
+      const year = startDate.getUTCFullYear() + y * rrule.interval;
+      const cand = new Date(Date.UTC(
+        year,
+        month,
+        day,
+        startDate.getUTCHours(),
+        startDate.getUTCMinutes(),
+        startDate.getUTCSeconds(),
+        startDate.getUTCMilliseconds()
+      ));
+      if (cand > hardLimitDate) break;
+      if (cand.getTime() < startMs) continue;
+      generatedCount += 1;
+      if (rrule.count && generatedCount > rrule.count) break;
+      if (rrule.untilDate && cand > rrule.untilDate) break;
+      if (cand >= windowStart && cand <= hardLimitDate) {
+        occurrences.push(cand);
+      }
+    }
+    return occurrences;
+  }
+
+  if (startDate >= windowStart && startDate <= hardLimitDate) {
+    occurrences.push(new Date(startMs));
+  }
+  return occurrences;
+}
+
 function parseIcsEvents(icsText, { memberId, stripNotes = true, hideLocation = false } = {}) {
   const unfolded = unfoldIcsLines(icsText);
   const lines = unfolded.split("\n");
-  const events = [];
+  const rawEvents = [];
   let current = null;
 
   for (const rawLine of lines) {
@@ -285,55 +447,17 @@ function parseIcsEvents(icsText, { memberId, stripNotes = true, hideLocation = f
         description: "",
         location: "",
         dtstart: null,
-        dtend: null
+        dtend: null,
+        rrule: "",
+        recurrenceId: null,
+        exdates: []
       };
       continue;
     }
 
     if (line === "END:VEVENT") {
       if (current && current.dtstart) {
-        const startParsed = parseIcsDateValue(current.dtstart.value, current.dtstart.params);
-        if (startParsed && !Number.isNaN(startParsed.date.getTime())) {
-          const endParsed = current.dtend
-            ? parseIcsDateValue(current.dtend.value, current.dtend.params)
-            : null;
-
-          const allDay = Boolean(
-            startParsed.allDay ||
-            current.dtstart.params?.VALUE === "DATE" ||
-            (endParsed && endParsed.allDay)
-          );
-
-          let endDate;
-          if (endParsed && !Number.isNaN(endParsed.date.getTime())) {
-            endDate = endParsed.date;
-          } else if (allDay) {
-            endDate = new Date(
-              Date.UTC(
-                startParsed.date.getUTCFullYear(),
-                startParsed.date.getUTCMonth(),
-                startParsed.date.getUTCDate(),
-                23,
-                59,
-                59,
-                999
-              )
-            );
-          } else {
-            endDate = new Date(startParsed.date.getTime() + 60 * 60 * 1000);
-          }
-
-          events.push({
-            id: current.uid || `${memberId}-${startParsed.date.getTime()}-${events.length}`,
-            memberId,
-            title: unescapeIcsText(current.summary || "Busy"),
-            start: startParsed.date.toISOString(),
-            end: endDate.toISOString(),
-            allDay,
-            location: hideLocation ? "" : unescapeIcsText(current.location || ""),
-            notes: stripNotes ? "" : unescapeIcsText(current.description || "")
-          });
-        }
+        rawEvents.push(current);
       }
       current = null;
       continue;
@@ -350,7 +474,116 @@ function parseIcsEvents(icsText, { memberId, stripNotes = true, hideLocation = f
     else if (parsedLine.name === "LOCATION") current.location = parsedLine.value;
     else if (parsedLine.name === "DTSTART") current.dtstart = parsedLine;
     else if (parsedLine.name === "DTEND") current.dtend = parsedLine;
+    else if (parsedLine.name === "RRULE") current.rrule = parsedLine.value;
+    else if (parsedLine.name === "RECURRENCE-ID") current.recurrenceId = parsedLine;
+    else if (parsedLine.name === "EXDATE") {
+      for (const token of String(parsedLine.value || "").split(",")) {
+        const cleaned = token.trim();
+        if (cleaned) current.exdates.push({ value: cleaned, params: parsedLine.params || {} });
+      }
+    }
   }
+
+  const windowStart = new Date(Date.UTC(2025, 0, 1, 0, 0, 0, 0));
+  const windowEnd = new Date(Date.UTC(2027, 11, 31, 23, 59, 59, 999));
+
+  const excludedByUid = new Map();
+  const overridesByUid = new Map();
+
+  for (const item of rawEvents) {
+    if (!item.uid) continue;
+    if (item.exdates.length) {
+      const set = excludedByUid.get(item.uid) || new Set();
+      for (const ex of item.exdates) {
+        const exParsed = parseIcsDateValue(ex.value, ex.params);
+        if (exParsed && !Number.isNaN(exParsed.date.getTime())) {
+          set.add(exParsed.date.toISOString().slice(0, 10));
+          set.add(String(exParsed.date.getTime()));
+        }
+      }
+      excludedByUid.set(item.uid, set);
+    }
+    if (item.recurrenceId) {
+      const recParsed = parseIcsDateValue(item.recurrenceId.value, item.recurrenceId.params);
+      if (recParsed && !Number.isNaN(recParsed.date.getTime())) {
+        const set = overridesByUid.get(item.uid) || new Set();
+        set.add(recParsed.date.toISOString().slice(0, 10));
+        set.add(String(recParsed.date.getTime()));
+        overridesByUid.set(item.uid, set);
+      }
+    }
+  }
+
+  const events = [];
+  rawEvents.forEach((item, idx) => {
+    const startParsed = parseIcsDateValue(item.dtstart.value, item.dtstart.params);
+    if (!startParsed || Number.isNaN(startParsed.date.getTime())) return;
+
+    const endParsed = item.dtend
+      ? parseIcsDateValue(item.dtend.value, item.dtend.params)
+      : null;
+
+    const allDay = Boolean(
+      startParsed.allDay ||
+      item.dtstart.params?.VALUE === "DATE" ||
+      (endParsed && endParsed.allDay)
+    );
+
+    let defaultEndDate;
+    if (endParsed && !Number.isNaN(endParsed.date.getTime())) {
+      defaultEndDate = endParsed.date;
+    } else if (allDay) {
+      defaultEndDate = new Date(
+        Date.UTC(
+          startParsed.date.getUTCFullYear(),
+          startParsed.date.getUTCMonth(),
+          startParsed.date.getUTCDate(),
+          23,
+          59,
+          59,
+          999
+        )
+      );
+    } else {
+      defaultEndDate = new Date(startParsed.date.getTime() + 60 * 60 * 1000);
+    }
+
+    const durationMs = Math.max(0, defaultEndDate.getTime() - startParsed.date.getTime());
+    const parsedRrule = !item.recurrenceId && item.rrule ? parseIcsRrule(item.rrule) : null;
+
+    const occurrenceStarts = parsedRrule
+      ? expandRruleOccurrences(startParsed.date, parsedRrule, windowStart, windowEnd)
+      : [startParsed.date];
+
+    const excludedSet = item.uid ? excludedByUid.get(item.uid) : null;
+    const overrideSet = !item.recurrenceId && item.uid ? overridesByUid.get(item.uid) : null;
+
+    for (const occStart of occurrenceStarts) {
+      const occDayKey = occStart.toISOString().slice(0, 10);
+      const occMsKey = String(occStart.getTime());
+      if (excludedSet && (excludedSet.has(occDayKey) || excludedSet.has(occMsKey))) {
+        continue;
+      }
+      if (overrideSet && (overrideSet.has(occDayKey) || overrideSet.has(occMsKey))) {
+        continue;
+      }
+
+      const occEnd = new Date(occStart.getTime() + durationMs);
+      const baseId = item.uid || `${memberId}-${startParsed.date.getTime()}-${idx}`;
+      const occId = parsedRrule ? `${baseId}-${occDayKey}` : baseId;
+
+      events.push({
+        id: occId,
+        memberId,
+        title: unescapeIcsText(item.summary || "Busy"),
+        start: occStart.toISOString(),
+        end: occEnd.toISOString(),
+        allDay,
+        location: hideLocation ? "" : unescapeIcsText(item.location || ""),
+        notes: stripNotes ? "" : unescapeIcsText(item.description || "")
+      });
+    }
+  });
 
   return events;
 }
