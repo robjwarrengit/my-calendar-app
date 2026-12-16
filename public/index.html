@@ -434,31 +434,32 @@
     }
 
     function hydrateGoalList(rawList, fallbackList) {
-      const source = Array.isArray(rawList) ? rawList : fallbackList;
-      return source.map((g, idx) => {
-        const targetNum = Math.min(7, Math.max(1, Number.parseInt(g?.targetPerWeek, 10) || 3));
-        const cleanStars = {};
-        if (g?.starsByWeek && typeof g.starsByWeek === "object") {
-          for (const [wk, dayMap] of Object.entries(g.starsByWeek)) {
-            if (!dayMap || typeof dayMap !== "object") continue;
-            const nextDayMap = {};
-            ALL_DAY_KEYS.forEach((dk) => {
-              if (dayMap[dk]) nextDayMap[dk] = true;
-            });
-            if (Object.keys(nextDayMap).length > 0) {
-              cleanStars[wk] = nextDayMap;
-            }
-          }
+  const source = Array.isArray(rawList) ? rawList : fallbackList;
+  return source.map((g, idx) => {
+    const targetNum = Math.min(7, Math.max(1, Number.parseInt(g?.targetPerWeek, 10) || 3));
+    const cleanStars = {};
+    if (g?.starsByWeek && typeof g.starsByWeek === "object") {
+      for (const [wk, dayMap] of Object.entries(g.starsByWeek)) {
+        if (!dayMap || typeof dayMap !== "object") continue;
+        const nextDayMap = {};
+        for (const [dk, val] of Object.entries(dayMap)) {
+          if (val) nextDayMap[dk] = true;
         }
-        return {
-          id: String(g?.id || `goal-${idx}-${Date.now()}`),
-          icon: String(g?.icon || "⭐").trim() || "⭐",
-          title: String(g?.title || "Goal").trim() || "Goal",
-          targetPerWeek: targetNum,
-          starsByWeek: cleanStars
-        };
-      });
+        if (Object.keys(nextDayMap).length > 0) {
+          cleanStars[wk] = nextDayMap;
+        }
+      }
     }
+    return {
+      id: String(g?.id || `goal-${idx}-${Date.now()}`),
+      icon: String(g?.icon || "⭐").trim() || "⭐",
+      title: String(g?.title || "Goal").trim() || "Goal",
+      targetPerWeek: targetNum,
+      starsByWeek: cleanStars
+    };
+  });
+}
+
 
     function getGoalsByChild(child) {
       return child === "seb" ? state.sebGoals : state.hamishGoals;
