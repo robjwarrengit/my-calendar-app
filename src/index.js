@@ -37,6 +37,40 @@ function mergeOfficeFlags(base = {}, patch = {}) {
   return next;
 }
 
+function pruneOldWeeks(goalsMap = {}, maxWeeks = 12) {
+  const cutoffMs = Date.now() - maxWeeks * 7 * 24 * 60 * 60 * 1000;
+  const pruned = {};
+  for (const [weekKey, val] of Object.entries(goalsMap)) {
+    // Supports YYYY-MM-DD (Monday date key) or YYYY-Www
+    const isoMatch = weekKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoMatch) {
+      const ts = Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      if (ts >= cutoffMs) pruned[weekKey] = val;
+      continue;
+    }
+    const weekMatch = weekKey.match(/^(\d{4})-W(\d{2})$/i);
+    if (weekMatch) {
+      const year = Number(weekMatch[1]);
+      const week = Number(weekMatch[2]);
+      const approxTs = Date.UTC(year, 0, 1 + (week - 1) * 7);
+      if (approxTs >= cutoffMs) pruned[weekKey] = val;
+      continue;
+    }
+    pruned[weekKey] = val;
+  }
+  return pruned;
+}
+
+function mergeWeeklyGoals(currentGoals, patchGoals) {
+  if (Array.isArray(patchGoals)) return patchGoals;
+  if (!isPlainObject(patchGoals)) {
+    return isPlainObject(currentGoals) ? pruneOldWeeks(currentGoals, 12) : (currentGoals || null);
+  }
+  const base = isPlainObject(currentGoals) ? currentGoals : {};
+  const merged = { ...base, ...patchGoals };
+  return pruneOldWeeks(merged, 12);
+}
+
 function applySharedPatch(current = {}, body = {}) {
   const hasTitleIcon = typeof body.titleIcon === "string";
   return {
@@ -49,6 +83,7 @@ function applySharedPatch(current = {}, body = {}) {
     todos: Array.isArray(body.todos) ? body.todos : (current.todos || null),
     shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : (current.shoppingList || null),
     plans: Array.isArray(body.plans) ? body.plans : (current.plans || null),
+    goals: mergeWeeklyGoals(current.goals, body.goals),
     titleIcon: hasTitleIcon
       ? body.titleIcon.trim()
       : (typeof current.titleIcon === "string" ? current.titleIcon : null),
