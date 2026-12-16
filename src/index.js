@@ -83,7 +83,8 @@ function applySharedPatch(current = {}, body = {}) {
     todos: Array.isArray(body.todos) ? body.todos : (current.todos || null),
     shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : (current.shoppingList || null),
     plans: Array.isArray(body.plans) ? body.plans : (current.plans || null),
-    goals: mergeWeeklyGoals(current.goals, body.goals),
+    hamishGoals: Array.isArray(body.hamishGoals) ? body.hamishGoals : (current.hamishGoals || null),
+    sebGoals: Array.isArray(body.sebGoals) ? body.sebGoals : (current.sebGoals || null),
     titleIcon: hasTitleIcon
       ? body.titleIcon.trim()
       : (typeof current.titleIcon === "string" ? current.titleIcon : null),
@@ -96,6 +97,7 @@ function applySharedPatch(current = {}, body = {}) {
     updatedAt: Date.now()
   };
 }
+
 
 export async function handleFamilyStateRequest(request, env) {
   if (!env.FAMILY_STATE) {
