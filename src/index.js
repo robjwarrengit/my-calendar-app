@@ -37,42 +37,54 @@ function mergeOfficeFlags(base = {}, patch = {}) {
   return next;
 }
 
-function pruneOldWeeks(goalsMap = {}, maxWeeks = 12) {
+function pruneStarsByWeek(starsByWeek = {}, maxWeeks = 12) {
+  if (!isPlainObject(starsByWeek)) return {};
   const cutoffMs = Date.now() - maxWeeks * 7 * 24 * 60 * 60 * 1000;
   const pruned = {};
-  for (const [weekKey, val] of Object.entries(goalsMap)) {
-    // Supports YYYY-MM-DD (Monday date key) or YYYY-Www
-    const isoMatch = weekKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  for (const [key, dayMap] of Object.entries(starsByWeek)) {
+    if (!isPlainObject(dayMap)) continue;
+    const isoMatch = key.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (isoMatch) {
       const ts = Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-      if (ts >= cutoffMs) pruned[weekKey] = val;
-      continue;
+      if (ts < cutoffMs) continue;
     }
-    const weekMatch = weekKey.match(/^(\d{4})-W(\d{2})$/i);
-    if (weekMatch) {
-      const year = Number(weekMatch[1]);
-      const week = Number(weekMatch[2]);
-      const approxTs = Date.UTC(year, 0, 1 + (week - 1) * 7);
-      if (approxTs >= cutoffMs) pruned[weekKey] = val;
-      continue;
+    const cleanDayMap = {};
+    for (const [dk, val] of Object.entries(dayMap)) {
+      if (val) cleanDayMap[dk] = true;
     }
-    pruned[weekKey] = val;
+    if (Object.keys(cleanDayMap).length > 0) {
+      pruned[key] = cleanDayMap;
+    }
   }
+
   return pruned;
 }
 
-function mergeWeeklyGoals(currentGoals, patchGoals) {
-  if (Array.isArray(patchGoals)) return patchGoals;
-  if (!isPlainObject(patchGoals)) {
-    return isPlainObject(currentGoals) ? pruneOldWeeks(currentGoals, 12) : (currentGoals || null);
-  }
-  const base = isPlainObject(currentGoals) ? currentGoals : {};
-  const merged = { ...base, ...patchGoals };
-  return pruneOldWeeks(merged, 12);
+function normalizeChildGoals(goalsList, maxWeeks = 12) {
+  if (!Array.isArray(goalsList)) return null;
+  return goalsList.map((g, idx) => {
+    if (!isPlainObject(g)) return g;
+    const targetNum = Math.min(7, Math.max(1, Number.parseInt(g.targetPerWeek, 10) || 3));
+    return {
+      id: String(g.id || `goal-${idx}`),
+      icon: String(g.icon || "⭐").trim() || "⭐",
+      title: String(g.title || "Goal").trim() || "Goal",
+      targetPerWeek: targetNum,
+      starsByWeek: pruneStarsByWeek(g.starsByWeek, maxWeeks)
+    };
+  });
 }
 
 function applySharedPatch(current = {}, body = {}) {
   const hasTitleIcon = typeof body.titleIcon === "string";
+  const nextHamishGoals = Array.isArray(body.hamishGoals)
+    ? normalizeChildGoals(body.hamishGoals, 12)
+    : (Array.isArray(current.hamishGoals) ? normalizeChildGoals(current.hamishGoals, 12) : null);
+  const nextSebGoals = Array.isArray(body.sebGoals)
+    ? normalizeChildGoals(body.sebGoals, 12)
+    : (Array.isArray(current.sebGoals) ? normalizeChildGoals(current.sebGoals, 12) : null);
+
   return {
     officeFlags: mergeOfficeFlags(current.officeFlags, body.officeFlags),
     morningRoutine: Array.isArray(body.morningRoutine) ? body.morningRoutine : (current.morningRoutine || null),
@@ -83,8 +95,8 @@ function applySharedPatch(current = {}, body = {}) {
     todos: Array.isArray(body.todos) ? body.todos : (current.todos || null),
     shoppingList: Array.isArray(body.shoppingList) ? body.shoppingList : (current.shoppingList || null),
     plans: Array.isArray(body.plans) ? body.plans : (current.plans || null),
-    hamishGoals: Array.isArray(body.hamishGoals) ? body.hamishGoals : (current.hamishGoals || null),
-    sebGoals: Array.isArray(body.sebGoals) ? body.sebGoals : (current.sebGoals || null),
+    hamishGoals: nextHamishGoals,
+    sebGoals: nextSebGoals,
     titleIcon: hasTitleIcon
       ? body.titleIcon.trim()
       : (typeof current.titleIcon === "string" ? current.titleIcon : null),
@@ -97,7 +109,6 @@ function applySharedPatch(current = {}, body = {}) {
     updatedAt: Date.now()
   };
 }
-
 
 export async function handleFamilyStateRequest(request, env) {
   if (!env.FAMILY_STATE) {
